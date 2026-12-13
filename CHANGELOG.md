@@ -11,7 +11,7 @@ Diagram Paper 首个正式版本。
 
 ## 版本规则
 
-[SKILL.md](skills/diagram-paper/SKILL.md) 的 `metadata.version` 记录安装包版本，格式为 `主版本.次版本.修订号`。对应 Git 标签以 `v` 开头。Mermaid 引擎的版本独立管理，以[母版](skills/diagram-paper/assets/template.html)里的固定地址为准。
+[SKILL.md](SKILL.md) 的 `metadata.version` 记录安装包版本，格式为 `主版本.次版本.修订号`。对应 Git 标签以 `v` 开头。Mermaid 引擎的版本独立管理，以[母版](assets/template.html)里的固定地址为准。
 
 | 变化 | 从 1.0.0 升级的示例 |
 | --- | --- |
@@ -24,6 +24,6 @@ Diagram Paper 首个正式版本。
 ## 发布检查
 
 1. 在本文件顶部按版本倒序记录日期、用户可见的变化和必要的迁移说明，同步 `metadata.version`。
-2. 核对 [README](README.md) 示例、[验收页](tests/index.html)和资源链接。修改母版或升级引擎时执行[完整交互检查](skills/diagram-paper/references/quality/review.md)。
+2. 核对 [README](README.md) 示例、[验收页](tests/index.html)和资源链接。修改母版或升级引擎时执行[完整交互检查](references/quality/review.md)。
 3. 检查提交清单，排除临时产物和个人配置。将版本提交标记为同名附注标签，例如 `git tag -a v1.0.0 -m "Diagram Paper v1.0.0"`。
 4. 确认分支与标签指向预期提交，再将两者推送到目标仓库。已经发布的标签保持不变，后续修复使用新版本。

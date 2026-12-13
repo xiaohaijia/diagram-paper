@@ -8,18 +8,20 @@
 
 ## 在 Codex 中安装
 
-只需复制完整的 [skills/diagram-paper](skills/diagram-paper/) 文件夹。按[官方安装位置说明](https://developers.openai.com/codex/skills/)，选择一个范围即可。
+仓库根目录就是技能目录。下载解压后，将包含 [SKILL.md](SKILL.md) 的文件夹命名为 `diagram-paper`，放到以下任一[官方支持的安装位置](https://developers.openai.com/codex/skills/)。
 
 | 使用范围 | 安装后的入口文件 |
 | --- | --- |
 | 当前用户的所有项目 | `~/.agents/skills/diagram-paper/SKILL.md` |
 | 仅目标仓库 | `<目标仓库>/.agents/skills/diagram-paper/SKILL.md` |
 
-在 macOS 或 Linux 上，首次安装到个人目录时，可在本仓库根目录执行以下命令。
+如果只想安装绘图所需的文件，可在 macOS 或 Linux 上从仓库根目录执行以下命令。首次安装到个人目录时，已有同名目录会阻止复制。
 
 ```sh
-mkdir -p "$HOME/.agents/skills"
-cp -R skills/diagram-paper "$HOME/.agents/skills/"
+target="$HOME/.agents/skills/diagram-paper"
+mkdir -p "$HOME/.agents/skills" &&
+  mkdir "$target" &&
+  cp -R SKILL.md agents assets references "$target/"
 ```
 
 在 Codex 中输入 `$diagram-paper` 选择技能。若列表尚未更新，重启 Codex。升级时先备份本地改动，再用新版完整替换原目录，避免遗留旧文件。
@@ -59,9 +61,12 @@ cp -R skills/diagram-paper "$HOME/.agents/skills/"
 
 ## 仓库与维护
 
-| 目录 | 用途 |
+| 文件或目录 | 用途 |
 | --- | --- |
-| [skills/diagram-paper/](skills/diagram-paper/) | 独立安装单元。选型、图种、视觉和验收规范在 `references/`，唯一运行母版是 [assets/template.html](skills/diagram-paper/assets/template.html)。 |
+| [SKILL.md](SKILL.md) | 技能入口，定义使用场景、规范读取顺序和交付要求。 |
+| [agents/](agents/) | Codex 中的显示名称、简介和默认提示词。 |
+| [assets/](assets/) | 存放唯一运行母版 [template.html](assets/template.html)。 |
+| [references/](references/) | 选型、图种、视觉、HTML 输出和验收规范。新增图种在 [diagrams/](references/diagrams/) 下扩展。 |
 | [showcase/](showcase/) | 按图种组织的 5 个示例页面，覆盖 16 张图，与各图种的 `examples.md` 对应。 |
 | [tests/](tests/) | 按用户任务组织的人工验收用例，包含 6 个场景、7 张图和[源码输入样本](tests/inputs/export_queue.py)。 |
 | [docs/](docs/) | 维护指南和 README 页面截图。 |
