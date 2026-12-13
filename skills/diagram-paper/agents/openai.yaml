@@ -1,0 +1,4 @@
+interface:
+  display_name: "Diagram Paper"
+  short_description: "根据材料或源码自动选择 Mermaid 图种，生成可编辑的 HTML 页面"
+  default_prompt: "请用 $diagram-paper 分析下面的材料，说明选图理由后生成可编辑的 HTML 页面。"

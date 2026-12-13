@@ -1,0 +1,22 @@
+# 最初的设计参考留在本地，正式母版随 Skill 提交
+/template.html
+
+# 本地生成的图表、临时验证文件和分发包
+/output/
+/tmp/
+/dist/
+*.log
+
+# 开发环境
+.DS_Store
+._*
+Thumbs.db
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]

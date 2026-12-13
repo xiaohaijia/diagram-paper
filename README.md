@@ -1,0 +1,69 @@
+# Diagram Paper
+
+把一段口述、一份文档或一段项目代码交给 Agent，得到一份可编辑、可导出的 Mermaid 图表 HTML。Agent 根据读者想弄清的问题选图，复杂主题可以在同一页里分图讲清楚。所有图共用一套配色、排版和交互。
+
+![企业采购审批示例，按需求与预算、授权审批、采购执行分组，展示退回调整与终止采购两条分支](docs/images/diagram-paper.png)
+
+上图来自[流程图示例](showcase/01-flowchart.html)的第 4 张。下载仓库后，用浏览器打开 [tests/index.html](tests/index.html) 即可预览 6 个场景，再点进各页面体验交互。预览缩略图已内嵌，交互页面需要联网加载 Mermaid，无需启动服务。
+
+## 在 Codex 中安装
+
+只需复制完整的 [skills/diagram-paper](skills/diagram-paper/) 文件夹。按[官方安装位置说明](https://developers.openai.com/codex/skills/)，选择一个范围即可。
+
+| 使用范围 | 安装后的入口文件 |
+| --- | --- |
+| 当前用户的所有项目 | `~/.agents/skills/diagram-paper/SKILL.md` |
+| 仅目标仓库 | `<目标仓库>/.agents/skills/diagram-paper/SKILL.md` |
+
+在 macOS 或 Linux 上，首次安装到个人目录时，可在本仓库根目录执行以下命令。
+
+```sh
+mkdir -p "$HOME/.agents/skills"
+cp -R skills/diagram-paper "$HOME/.agents/skills/"
+```
+
+在 Codex 中输入 `$diagram-paper` 选择技能。若列表尚未更新，重启 Codex。升级时先备份本地改动，再用新版完整替换原目录，避免遗留旧文件。
+
+## 试着画一张图
+
+**从口述开始**。给出规则和边界，图种交给 Agent 选择。
+
+> $diagram-paper 帮采购新人看懂审批流程。提交采购单后，预算不足就退回调整。预算充足时，不满一万元可直接下单，满一万元须经总监批准后下单，未获批准则终止采购。生成 HTML。
+
+**从项目代码开始**。在本仓库里可以用内置样本复现这个问题。
+
+> $diagram-paper 阅读 tests/inputs/export_queue.py，画出同一周报连续提交两次时，客户端、导出服务、队列和后台进程之间的交互。让我看清任务到底入队了几次。只画代码能证实的行为。
+
+对照[报表导出验收页](tests/02-export.html)，第二次提交应返回已有任务号，队列只收到一次写入。
+
+**一个主题有两个问题时**，可以指定阅读顺序。
+
+> $diagram-paper 根据我给的预约规则，在同一份 HTML 中先画前台如何受理，再画一笔预约从创建到结束的状态变化。两个面板里的取消条件要一致。
+
+## 五种图怎么选
+
+| 读者的问题 | 图种与语法 | 交互示例（下载后打开） |
+| --- | --- | --- |
+| 达到什么条件才需要审批？ | 流程图 `flowchart` | [注册、请假、退款、采购](showcase/01-flowchart.html) |
+| 谁发起请求，谁在稍后通知结果？ | 时序图 `sequenceDiagram` | [取书、补件、支付回调](showcase/02-sequence.html) |
+| 一张工单可以从当前状态转到哪里？ | 状态图 `stateDiagram-v2` | [取件、审校、维修](showcase/03-state.html) |
+| 一项活动包含哪些工作？ | 思维导图 `mindmap` | [徒步、知识管理、阅读节](showcase/04-mindmap.html) |
+| 试点经历了哪些阶段？ | 时间轴 `timeline` | [产品发布、开放日、城市书房](showcase/05-timeline.html) |
+
+## 在浏览器中使用
+
+- **浏览**　拖动画布，滚轮缩放，按 `0` 适配窗口。多图时用左右方向键切换，按 `F` 进入沉浸模式，按 `Esc` 退出。
+- **调整**　流程图可切换方向和 Dagre / ELK 布局。流程图、状态图和思维导图支持手绘外观。
+- **编辑**　打开「源码」修改 Mermaid，预览随之更新。**刷新后会恢复初始内容**，关闭前请复制修改后的代码。
+- **复用**　复制当前图的 Markdown、全部图的 Markdown 或当前图的纯代码。复制内容会移除母版专用的样式声明，外部编辑器按自己的主题渲染。需要保留页面外观时，可导出当前图的 SVG 或 3 倍 PNG。
+
+## 仓库与维护
+
+| 目录 | 用途 |
+| --- | --- |
+| [skills/diagram-paper/](skills/diagram-paper/) | 独立安装单元。选型、图种、视觉和验收规范在 `references/`，唯一运行母版是 [assets/template.html](skills/diagram-paper/assets/template.html)。 |
+| [showcase/](showcase/) | 按图种组织的 5 个示例页面，覆盖 16 张图，与各图种的 `examples.md` 对应。 |
+| [tests/](tests/) | 按用户任务组织的人工验收用例，包含 6 个场景、7 张图和[源码输入样本](tests/inputs/export_queue.py)。 |
+| [docs/](docs/) | 维护指南和 README 页面截图。 |
+
+日常生成的文件可以放进本地 `output/`。开发时从[扩展指南](docs/extending.md)开始，发布前核对[版本规则与变更记录](CHANGELOG.md)。
