@@ -4,7 +4,7 @@
 
 ![企业采购审批示例，按需求与预算、授权审批、采购执行分组，展示退回调整与终止采购两条分支](docs/images/diagram-paper.png)
 
-上图来自[流程图示例](showcase/01-flowchart.html)的第 4 张。下载仓库后，用浏览器打开 [tests/index.html](tests/index.html) 即可预览 6 个场景，再点进各页面体验交互。预览缩略图已内嵌，交互页面需要联网加载 Mermaid，无需启动服务。
+上图来自[流程图示例](showcase/01-flowchart.html)的第 4 张。下载仓库后，用浏览器打开 [tests/index.html](tests/index.html) 即可预览 12 个场景。第 07 至 12 项涵盖第二批图种与多图混排。预览缩略图已内嵌，交互页面需要联网加载 Mermaid，无需启动服务。
 
 ## 在 Codex 中安装
 
@@ -46,7 +46,7 @@ mkdir -p "$HOME/.agents/skills" &&
 
 > $diagram-paper 根据我给的预约规则，在同一份 HTML 中先画前台如何受理，再画一笔预约从创建到结束的状态变化。两个面板里的取消条件要一致。
 
-## 五种图怎么选
+## 十种图怎么选
 
 | 读者的问题 | 图种与语法 | 交互示例（下载后打开） |
 | --- | --- | --- |
@@ -55,6 +55,13 @@ mkdir -p "$HOME/.agents/skills" &&
 | 一张工单可以从当前状态转到哪里？ | 状态图 `stateDiagram-v2` | [取件、审校、维修](showcase/03-state.html) |
 | 一项活动包含哪些工作？ | 思维导图 `mindmap` | [徒步、知识管理、阅读节](showcase/04-mindmap.html) |
 | 试点经历了哪些阶段？ | 时间轴 `timeline` | [产品发布、开放日、城市书房](showcase/05-timeline.html) |
+| 审核归谁负责，退回后交给谁？ | 泳道图 `swimlane-beta` | [快件、校对、报修](showcase/06-swimlane.html) |
+| 哪些任务可并行，最早几号交付？ | 甘特图 `gantt` | [海报、社区书房、版本发布](showcase/07-gantt.html) |
+| 一条记录能关联多少条其他记录？ | 实体关系图 `erDiagram` | [部门、借阅、选课](showcase/08-er.html) |
+| 谁实现了接口，谁持有它的引用？ | 类图 `classDiagram` | [媒体、订单、消息投递](showcase/09-class.html) |
+| 用户在哪个环节体验最差？ | 用户旅程图 `journey` | [咖啡自取、取书、维修](showcase/10-journey.html) |
+
+真实排期需要起点、工期和日历口径。用户旅程图按任务记录 1 至 5 分的体验，只有定性意见时需先确认评分规则。一个需求含多个独立问题时，可以像[木工体验课](tests/12-workshop.html)一样分成筹备排期、现场交接和报名状态三张图。
 
 ## 在浏览器中使用
 
@@ -62,6 +69,8 @@ mkdir -p "$HOME/.agents/skills" &&
 - **调整**　流程图可切换方向和 Dagre / ELK 布局。流程图、状态图和思维导图支持手绘外观。
 - **编辑**　打开「源码」修改 Mermaid，预览随之更新。**刷新后会恢复初始内容**，关闭前请复制修改后的代码。
 - **复用**　复制当前图的 Markdown、全部图的 Markdown 或当前图的纯代码。复制内容会移除母版专用的样式声明，外部编辑器按自己的主题渲染。需要保留页面外观时，可导出当前图的 SVG 或 3 倍 PNG。
+
+母版使用 Mermaid 12.4.1。复制泳道图前请确认目标编辑器支持 `swimlane-beta`。旅程图分值会保留在源码中，其他编辑器可能只显示表情。
 
 ## 仓库与维护
 
@@ -71,8 +80,8 @@ mkdir -p "$HOME/.agents/skills" &&
 | [agents/](agents/) | Codex 中的显示名称、简介和默认提示词。 |
 | [assets/](assets/) | 存放唯一运行母版 [template.html](assets/template.html)。 |
 | [references/](references/) | 选型、图种、视觉、HTML 输出和验收规范。新增图种在 [diagrams/](references/diagrams/) 下扩展。 |
-| [showcase/](showcase/) | 按图种组织的 5 个示例页面，覆盖 16 张图，与各图种的 `examples.md` 对应。 |
-| [tests/](tests/) | 6 个场景、7 张图、[源码输入样本](tests/inputs/export_queue.py)和[边界与回归用例](tests/edge-cases.md)。 |
+| [showcase/](showcase/) | 按图种组织的 10 个示例页面，覆盖 31 张图，与各图种的 `examples.md` 对应。 |
+| [tests/](tests/) | 12 个场景、15 张图、[源码与数据库样本](tests/inputs/)和[边界与回归用例](tests/edge-cases.md)。 |
 | [docs/](docs/) | 维护指南和 README 页面截图。 |
 
 日常生成的文件可以放进本地 `output/`。开发时从[扩展指南](docs/extending.md)开始，发布前核对[版本规则与变更记录](CHANGELOG.md)。
