@@ -38,6 +38,10 @@ mkdir -p "$HOME/.agents/skills" &&
 
 对照[报表导出验收页](tests/02-export.html)，第二次提交应返回已有任务号，队列只收到一次写入。
 
+**修改已有图表**。指定要改的面板和保留范围。若原图已经满足要求，Agent 会指出对应位置并保留原稿。
+
+> $diagram-paper 修改 tests/06-studio.html 的第二张图。已确认的预约至少提前 2 小时才能取消。保留其他规则和第一张图，另存为新的 HTML。
+
 **一个主题有两个问题时**，可以指定阅读顺序。
 
 > $diagram-paper 根据我给的预约规则，在同一份 HTML 中先画前台如何受理，再画一笔预约从创建到结束的状态变化。两个面板里的取消条件要一致。
@@ -68,7 +72,7 @@ mkdir -p "$HOME/.agents/skills" &&
 | [assets/](assets/) | 存放唯一运行母版 [template.html](assets/template.html)。 |
 | [references/](references/) | 选型、图种、视觉、HTML 输出和验收规范。新增图种在 [diagrams/](references/diagrams/) 下扩展。 |
 | [showcase/](showcase/) | 按图种组织的 5 个示例页面，覆盖 16 张图，与各图种的 `examples.md` 对应。 |
-| [tests/](tests/) | 按用户任务组织的人工验收用例，包含 6 个场景、7 张图和[源码输入样本](tests/inputs/export_queue.py)。 |
+| [tests/](tests/) | 6 个场景、7 张图、[源码输入样本](tests/inputs/export_queue.py)和[边界与回归用例](tests/edge-cases.md)。 |
 | [docs/](docs/) | 维护指南和 README 页面截图。 |
 
 日常生成的文件可以放进本地 `output/`。开发时从[扩展指南](docs/extending.md)开始，发布前核对[版本规则与变更记录](CHANGELOG.md)。

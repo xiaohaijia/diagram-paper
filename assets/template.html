@@ -1591,7 +1591,9 @@ flowchart LR
       codeArea.addEventListener('scroll', syncEditorScroll);
 
       /* Tab / Shift+Tab 缩进与括号自动配对 */
+      const pairs = new Map([['(', ')'], ['[', ']'], ['{', '}'], ['"', '"']]);
       codeArea.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
         const start = codeArea.selectionStart;
         const end = codeArea.selectionEnd;
         const val = codeArea.value;
@@ -1614,9 +1616,14 @@ flowchart LR
           return;
         }
 
-        const pairs = { '(': ')', '[': ']', '{': '}', '"': '"' };
-        if (pairs[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          const closing = pairs[e.key];
+        // 闭合符已由编辑器补齐。双引号同时也是开符号，先判断跳过。
+        if (start === end && val[start] === e.key && ')]}"'.includes(e.key)) {
+          e.preventDefault();
+          codeArea.setSelectionRange(start + 1, start + 1);
+          return;
+        }
+        const closing = pairs.get(e.key);
+        if (closing) {
           e.preventDefault();
           if (start !== end) {
             codeArea.setRangeText(e.key + val.slice(start, end) + closing, start, end, 'select');
@@ -1720,46 +1727,99 @@ flowchart LR
         }, 1500);
       }
 
-      function locateNodeInSource(targetEl, openIfClosed) {
-        const nodeEl = targetEl.closest('.node, .rough-node, .actor, .messageText, .noteText, .timeline-node, .mindmap-node, .cluster, .statediagram-cluster');
-        if (!nodeEl) return false;
+      function sourceLineFor(node, code) {
+        const lines = code.split('\n').map(line => line.trim());
+        const key = text => text.replace(/\s+/g, '');
+        const label = key(node.textContent);
+        const id = node.id.replace(/^mmd-svg-\d+-/, '');
+        const match = id.match(/^(flowchart|state)-([\w-]+)-\d+$/);
 
-        const lines = codeArea.value.split('\n');
-        let matchedLine = -1;
-
-        const rawId = nodeEl.id || '';
-        if (nodeEl.matches('.timeline-node, .mindmap-node')) {
-          const siblings = [...root.querySelectorAll(nodeEl.matches('.timeline-node') ? '.timeline-node' : '.mindmap-node')];
-          const key = el => el.textContent.replace(/\s+/g, '');
-          const occurrence = siblings.slice(0, siblings.indexOf(nodeEl)).filter(el => key(el) === key(nodeEl)).length;
-          const matches = lines.map((line, i) => ({line, i})).filter(({line}) =>
-            !/^\s*(%%|title\s|timeline$|mindmap$)/.test(line) && line.replace(/\s+/g, '').includes(key(nodeEl))
-          );
-          matchedLine = matches[occurrence]?.i ?? -1;
+        // ID 定位优先于名称，忽略连线里的同名引用和注释。
+        if (match) {
+          const token = match[2];
+          const declaration = match[1] === 'state'
+            ? new RegExp('^state\\s+(?:"[^"]*"\\s+as\\s+)?' + token + '\\b')
+            : new RegExp('(?:^|[\\s>|])' + token + '\\s*[(\\[{]');
+          const index = lines.findIndex(line => !line.startsWith('%%') && declaration.test(line));
+          if (index >= 0) return index;
         }
-        const idMatch = rawId.match(/^(?:flowchart|state)-(.+?)-\d+$/);
-        if (idMatch && idMatch[1]) {
-          const token = idMatch[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const idRegex = new RegExp(`\\b${token}\\b`);
-          matchedLine = lines.findIndex((l) => !/^\s*(classDef|class|style)\b/.test(l) && idRegex.test(l));
-        }
-
-        if (matchedLine === -1) {
-          const actor = nodeEl.matches('rect.actor') ? nodeEl.parentElement.querySelector('text.actor') : null;
-          const txt = (actor?.textContent || nodeEl.textContent || '').replace(/\s+/g, ' ').trim();
-          if (txt) {
-            const snippet = txt.slice(0, 10);
-            matchedLine = lines.findIndex((l) => l.includes(snippet));
+        if (node.matches('.actor')) {
+          const actor = node.parentElement.querySelector('rect.actor')?.getAttribute('name');
+          if (actor) {
+            const index = lines.findIndex(line => /^(participant|actor)\s/.test(line) && line.split(/\s+/)[1] === actor);
+            if (index >= 0) return index;
           }
         }
+        if (!label) return -1;
 
-        if (matchedLine === -1) return false;
+        // 在同类元素中按完整标签及出现次序匹配。候选数不一致时避免误选。
+        function byLabel(selector, extract) {
+          const peers = [...root.querySelectorAll(selector)].filter(el => key(el.textContent) === label);
+          const hits = [];
+          lines.forEach((line, i) => {
+            if (!line || line.startsWith('%%')) return;
+            for (const part of extract(line)) if (key(part) === label) hits.push(i);
+          });
+          if (hits.length !== peers.length) return -1;
+          return hits[peers.indexOf(node)] ?? -1;
+        }
+
+        if (node.matches('.messageText, .noteText')) {
+          const note = node.matches('.noteText');
+          return byLabel(note ? '.noteText' : '.messageText', line => {
+            const colon = line.indexOf(':');
+            if (colon < 0) return [];
+            const prefix = line.slice(0, colon);
+            const relevant = note ? /^note\s/i.test(prefix) : /^[\w-]+\s*[-=<]/.test(prefix);
+            return relevant ? [line.slice(colon + 1)] : [];
+          });
+        }
+        if (node.matches('.mindmap-node')) {
+          return byLabel('.mindmap-node', line => {
+            if (line === 'mindmap') return [];
+            const shaped = line.match(/^(?:[\w-]+)?[(\[{]+(.+?)[)\]}]+$/);
+            return [shaped ? shaped[1] : line];
+          });
+        }
+        if (node.matches('.timeline-node')) {
+          const event = '.eventWrapper > .timeline-node';
+          const period = '.taskWrapper > .timeline-node';
+          if (!node.matches(event + ', ' + period)) {
+            return byLabel('g:not(.eventWrapper):not(.taskWrapper) > .timeline-node',
+              line => /^section\s/.test(line) ? [line.slice(7)] : []);
+          }
+          const isEvent = node.matches(event);
+          return byLabel(isEvent ? event : period, line => {
+            if (/^(timeline$|section\s|title\s)/.test(line)) return [];
+            const [time, ...events] = line.split(':');
+            return isEvent ? events : [time];
+          });
+        }
+
+        const candidates = [];
+        lines.forEach((line, i) => {
+          if (!line.startsWith('%%') && key(line).includes(label)) candidates.push(i);
+        });
+        return candidates.length === 1 ? candidates[0] : -1;
+      }
+
+      function locateNodeInSource(targetEl, openIfClosed) {
+        const node = targetEl.closest('.node, .rough-node, .actor, .messageText, .noteText, .timeline-node, .mindmap-node, .cluster, .statediagram-cluster');
+        const panel = panels[currentIndex];
+        const code = codeArea.value;
+        if (!node || panel.renderedCode !== code || root.classList.contains('switching')) return false;
+        const matchedLine = sourceLineFor(node, code);
+        if (matchedLine < 0) return false;
 
         if (!drawer.classList.contains('open')) {
           if (!openIfClosed) return false;
           if (isImmersive) toggleImmersive(false);
           toggleDrawer(true);
-          setTimeout(() => jumpToSourceLine(matchedLine), 320);
+          setTimeout(() => {
+            if (panels[currentIndex] === panel && codeArea.value === code && drawer.classList.contains('open')) {
+              jumpToSourceLine(matchedLine);
+            }
+          }, 320);
         } else {
           jumpToSourceLine(matchedLine);
         }
@@ -1931,6 +1991,33 @@ flowchart LR
         applyVectorLayout();
       }
 
+      async function editorDiagnostic(err, code, isFlow) {
+        // 仅在流程图报错时复查原文，避免把渲染器追加的 classDef 暴露给用户。
+        if (isFlow && window.mermaid && code.trim()) {
+          try {
+            await mermaid.parse(code);
+            return {status: '绘制失败', message: '源码可解析，但绘制失败。请尝试切换布局或外观。'};
+          } catch (sourceError) {
+            err = sourceError;
+          }
+        }
+        const message = err?.message || '请检查 Mermaid 语法。';
+        if (!window.mermaid) return {status: '引擎未加载', message};
+        const match = message.match(/\bline\s+(\d+)/i);
+        if (!match) return {status: '语法异常', message};
+
+        // Mermaid 略过开头的空白和注释；输入不完整时还可能把 EOF 算作下一行。
+        const offset = code.split('\n').findIndex(line => line.trim() && !line.trimStart().startsWith('%%'));
+        const line = Number(match[1]) + Math.max(0, offset);
+        const last = code.trimEnd().split('\n').length;
+        if (line > last || err.hash?.token === 'EOF' || err.hash?.token === 1) {
+          return {status: '请检查源码末尾', line: last,
+            message: '源码在表达式完成前结束。请检查末尾的连线、括号、引号或分组是否完整。'};
+        }
+        if (line < 1) return {status: '语法异常', message: '无法确定出错行，请检查 Mermaid 语法。'};
+        return {status: '第 ' + line + ' 行有误', line, message: message.replace(match[0], 'line ' + line)};
+      }
+
       async function render(code, restoreView = false) {
         clearTimeout(debounce);
         const seq = ++renderSeq;
@@ -1984,6 +2071,7 @@ flowchart LR
           errorLineNum = null;
           statusPill.classList.remove('is-error');
           statusText.textContent = '语法正常';
+          errBox.textContent = '';
           errBox.style.display = 'none';
           updateEditorVisuals();
 
@@ -2018,16 +2106,14 @@ flowchart LR
           }
         } catch (err) {
           if (seq !== renderSeq) return;
+          const diagnostic = await editorDiagnostic(err, code, isFlow);
+          if (seq !== renderSeq) return;
           root.replaceChildren();
-          const msg = (err && err.message) ? err.message : '请检查 Mermaid 语法';
-          const lineMatch = msg.match(/line\s+(\d+)/i);
-          errorLineNum = lineMatch ? parseInt(lineMatch[1], 10) : null;
-
+          errorLineNum = diagnostic.line ?? null;
           statusPill.classList.add('is-error');
-          statusText.textContent = errorLineNum ? `第 ${errorLineNum} 行有误` : '语法异常';
-          setPreview(window.mermaid ? '暂时无法绘制，请打开源码检查。' : msg);
-          if (!window.mermaid) statusText.textContent = '引擎未加载';
-          errBox.textContent = msg;
+          statusText.textContent = diagnostic.status;
+          setPreview(window.mermaid ? '暂时无法绘制，请打开源码检查。' : diagnostic.message);
+          errBox.textContent = diagnostic.message;
           errBox.style.display = 'block';
           updateEditorVisuals();
           root.classList.remove('initializing');
