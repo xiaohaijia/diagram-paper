@@ -8,7 +8,6 @@
   <style>
     :root {
       --bg-canvas: #f7f9f7;
-      --dot-color: rgba(30, 58, 43, 0.085);
       --glass: rgba(255, 255, 255, 0.84);
       --glass-strong: rgba(255, 255, 255, 0.96);
       --hairline: rgba(30, 58, 43, 0.085);
@@ -21,6 +20,7 @@
       --pine-soft: rgba(30, 58, 43, 0.065);
       --focus-ring: rgba(30, 58, 43, 0.24);
       --drawer-w: 440px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
       --line-h: 21px;
       --shadow-float:
         0 10px 30px rgba(20, 41, 30, 0.06),
@@ -60,11 +60,9 @@
     body.resizing-drawer .dock-wrap,
     body.resizing-drawer .drawer,
     body.resizing-drawer .topbar,
-    body.resizing-drawer .toast {
-      transition: none !important;
-    }
+    body.resizing-drawer .toast { transition: none !important; }
 
-    /* ================= 顶部双胶囊布局 ================= */
+    /* 顶部双胶囊布局 */
     .topbar {
       position: fixed;
       top: 22px;
@@ -76,14 +74,9 @@
       align-items: center;
       gap: 16px;
       pointer-events: none;
-      transition: right 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                  transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    /* 源码抽屉展开时，顶部右侧胶囊同步让位，避免被遮挡 */
-    .topbar.drawer-open {
-      right: calc(var(--drawer-w) + 30px);
+      transition: right 0.34s var(--ease-out),
+                  opacity 0.28s var(--ease-out),
+                  transform 0.32s var(--ease-out);
     }
 
     body.immersive .topbar {
@@ -91,58 +84,63 @@
       transform: translateY(-18px);
       pointer-events: none !important;
     }
-    body.immersive .topbar * {
-      pointer-events: none !important;
-    }
+    body.immersive .topbar * { pointer-events: none !important; }
 
-    /* 左上角：页签胶囊卡片 */
+    /* 面板选择与公共控件 */
     .sheet-switcher {
       position: relative;
       pointer-events: auto;
       max-width: calc(100vw - 190px);
-      transition: max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: max-width 0.34s var(--ease-out);
     }
 
-    .topbar.drawer-open .sheet-switcher {
-      max-width: calc(100vw - var(--drawer-w) - 210px);
-    }
-
-    .sheet-capsule {
+    .sheet-capsule, .look-switch, .dock {
       height: 42px;
-      display: inline-flex;
       align-items: center;
-      gap: 2px;
-      padding: 4px 6px;
       border-radius: 999px;
       background: var(--glass);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border: 1px solid var(--hairline);
       box-shadow: var(--shadow-float);
+    }
+
+    .sheet-capsule, .dock {
+      gap: 2px;
+      padding: 4px 6px;
+    }
+
+    .sheet-capsule {
+      display: inline-flex;
       max-width: 100%;
     }
 
-    .sheet-trigger {
-      height: 32px;
-      padding: 0 10px 0 8px;
+    .sheet-trigger, .sheet-arrow, .seg-item, .dock-btn {
       border: none;
       border-radius: 999px;
       background: transparent;
-      color: var(--ink);
-      font-family: var(--font-sans);
-      font-size: 13px;
       cursor: pointer;
+    }
+
+    .sheet-trigger, .dock-btn {
+      height: 32px;
       display: inline-flex;
       align-items: center;
+      color: var(--ink);
+      font-family: var(--font-sans);
+    }
+
+    .sheet-trigger {
+      padding: 0 10px 0 8px;
+      font-size: 13px;
       gap: 8px;
       max-width: 390px;
       transition: background-color 0.16s ease;
+      min-width: 0;
     }
 
     .sheet-trigger:hover,
-    .sheet-switcher.open .sheet-trigger {
-      background: var(--pine-soft);
-    }
+    .sheet-switcher.open .sheet-trigger { background: var(--pine-soft); }
 
     .sheet-switcher.single .sheet-trigger {
       cursor: default;
@@ -153,9 +151,7 @@
     .sheet-switcher.single .sheet-badge,
     .sheet-switcher.single .sheet-chevron,
     .sheet-switcher.single .sheet-sep,
-    .sheet-switcher.single .sheet-arrow {
-      display: none;
-    }
+    .sheet-switcher.single .sheet-arrow { display: none; }
 
     .sheet-badge {
       font-family: var(--font-mono);
@@ -169,13 +165,16 @@
       flex-shrink: 0;
     }
 
-    .sheet-current-name {
-      font-weight: 550;
-      letter-spacing: 0.01em;
+    .sheet-current-name, .popover-title {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       color: var(--ink);
+    }
+
+    .sheet-current-name {
+      font-weight: 550;
+      letter-spacing: 0.01em;
     }
 
     .sheet-type-pill {
@@ -194,17 +193,18 @@
     .sheet-chevron {
       color: var(--ink-secondary);
       flex-shrink: 0;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.22s var(--ease-out);
     }
 
-    .sheet-switcher.open .sheet-chevron {
-      transform: rotate(180deg);
-    }
+    .sheet-switcher.open .sheet-chevron { transform: rotate(180deg); }
 
-    .sheet-sep {
+    .sheet-sep, .dock-sep {
       width: 1px;
       height: 16px;
       background: var(--hairline);
+    }
+
+    .sheet-sep {
       margin: 0 3px;
       flex-shrink: 0;
     }
@@ -212,11 +212,7 @@
     .sheet-arrow {
       width: 28px;
       height: 28px;
-      border: none;
-      border-radius: 999px;
-      background: transparent;
       color: var(--ink-secondary);
-      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -231,6 +227,13 @@
     .sheet-arrow:active { transform: scale(0.92); }
 
     /* 向下展开的面板清单 */
+    .sheet-popover, .drawer {
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      background: var(--glass-strong);
+      border: 1px solid var(--hairline);
+    }
+
     .sheet-popover {
       position: absolute;
       top: calc(100% + 10px);
@@ -238,16 +241,12 @@
       width: 324px;
       padding: 10px;
       border-radius: 16px;
-      background: var(--glass-strong);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid var(--hairline);
       box-shadow: var(--shadow-popover);
       transform-origin: top left;
       opacity: 0;
       transform: translateY(-8px) scale(0.97);
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.2s ease, transform 0.24s var(--ease-out);
     }
 
     .sheet-switcher.open .sheet-popover {
@@ -328,10 +327,6 @@
     .popover-title {
       font-size: 12.5px;
       font-weight: 500;
-      color: var(--ink);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .popover-type-row {
@@ -360,41 +355,26 @@
 
     .popover-item.active .popover-check { opacity: 1; }
 
-    /* 右上角：双风格切换胶囊（默认经典 / 切手绘） */
-    .right-slot {
+    /* 外观切换 */
+    .look-switch {
+      display: inline-flex;
+      padding: 4px;
       pointer-events: auto;
       flex-shrink: 0;
     }
 
-    .segmented {
-      height: 42px;
-      display: inline-flex;
-      align-items: center;
-      padding: 4px;
-      border-radius: 999px;
-      background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--hairline);
-      box-shadow: var(--shadow-float);
-    }
-
     .seg-item {
       height: 32px;
-      border: none;
-      background: transparent;
       color: var(--ink-secondary);
       font-family: var(--font-sans);
       font-size: 12.5px;
       font-weight: 450;
       letter-spacing: 0.02em;
       padding: 0 15px;
-      border-radius: 999px;
-      cursor: pointer;
       transition: color 0.18s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
     }
 
-    .look-switch[hidden], .toolbar-left[hidden] { display: none; }
+    .look-switch[hidden], .toolbar-left[hidden], .dock-btn[hidden] { display: none; }
     .seg-item:hover { color: var(--ink); }
     .seg-item:active { transform: scale(0.96); }
 
@@ -405,20 +385,20 @@
       box-shadow: var(--shadow-pill);
     }
 
-    /* ================= 矢量画布 ================= */
+    /* 矢量画布 */
     .viewport {
       position: relative;
       width: 100%;
       height: 100%;
       overflow: hidden;
       cursor: grab;
-      background-image: radial-gradient(var(--dot-color) 1.1px, transparent 1.1px);
+      background-image: radial-gradient(var(--hairline) 1.1px, transparent 1.1px);
       background-size: 28px 28px;
-      transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: width 0.34s var(--ease-out);
+      touch-action: none;
     }
 
     .viewport.is-dragging { cursor: grabbing; }
-    .viewport.drawer-open { width: calc(100% - var(--drawer-w) - 14px); }
 
     .viewport::after {
       content: "";
@@ -433,13 +413,10 @@
       position: absolute;
       left: 0;
       top: 0;
-      padding: 0;
       z-index: 1;
     }
 
-    #diagram-root {
-      transition: opacity 0.2s ease;
-    }
+    #diagram-root { transition: opacity 0.2s ease; }
     #diagram-root.initializing { opacity: 0; }
     #diagram-root.switching { opacity: 0.12; }
 
@@ -450,34 +427,22 @@
       text-rendering: geometricPrecision;
     }
 
-    #diagram-root svg .rough-node,
-    #diagram-root svg .node,
-    #diagram-root svg .messageText,
-    #diagram-root svg .timeline-node,
-    #diagram-root svg .actor,
-    #diagram-root svg .swimlane-label,
-    #diagram-root svg [data-source-line],
-    #diagram-root svg .task,
-    #diagram-root svg .journey-section,
-    #diagram-root svg .sectionTitle,
-    #diagram-root svg text[class*="taskText"],
-    #diagram-root svg .mindmap-node {
-      cursor: pointer;
-    }
+    #diagram-root svg :is(.rough-node, .node, .messageText, .noteText, .timeline-node, .actor,
+      .swimlane-label, [data-source-line], .task, .journey-section, .sectionTitle,
+      text[class*="taskText"], .mindmap-node) { cursor: pointer; }
 
-    /* ================= 底部居中悬浮胶囊 Dock ================= */
+    /* 底部居中悬浮胶囊 Dock */
     .dock-wrap {
       position: fixed;
       bottom: 26px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 30;
-      transition: left 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                  transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: left 0.34s var(--ease-out),
+                  opacity 0.28s var(--ease-out),
+                  transform 0.32s var(--ease-out);
+      max-width: calc(100% - 24px);
     }
-
-    .dock-wrap.drawer-open { left: calc((100% - var(--drawer-w) - 14px) / 2); }
 
     body.immersive .dock-wrap {
       opacity: 0;
@@ -486,39 +451,17 @@
     }
 
     .dock {
-      height: 42px;
       display: flex;
-      align-items: center;
-      gap: 2px;
-      padding: 4px 6px;
-      border-radius: 999px;
-      background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--hairline);
-      box-shadow: var(--shadow-float);
+      overflow-x: auto;
+      scrollbar-width: none;
     }
 
-    .dock-sep {
-      width: 1px;
-      height: 16px;
-      background: var(--hairline);
-      margin: 0 5px;
-    }
+    .dock-sep { margin: 0 5px; }
 
     .dock-btn {
-      height: 32px;
       padding: 0 11px;
-      border: none;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--ink);
-      font-family: var(--font-sans);
       font-size: 12.5px;
       letter-spacing: 0.01em;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
       justify-content: center;
       gap: 5px;
       white-space: nowrap;
@@ -530,7 +473,6 @@
     .dock-btn.icon-only { width: 32px; padding: 0; color: var(--ink-secondary); }
     .dock-btn.icon-only:hover { color: var(--ink); }
     .dock-btn.active { background: var(--pine-soft); color: var(--pine); font-weight: 550; }
-    .dock-btn.hidden { display: none; }
 
     .dock-btn.subtle {
       color: var(--ink-secondary);
@@ -556,13 +498,13 @@
       font-variant-numeric: tabular-nums;
       color: var(--ink-secondary);
       cursor: pointer;
-      padding: 4px 4px;
+      padding: 4px;
       border-radius: 6px;
       transition: color 0.15s ease, background-color 0.15s ease;
     }
     .zoom-val:hover { background: var(--pine-soft); color: var(--ink); }
 
-    /* ================= 沉浸模式：右下角隐形退出区 ================= */
+    /* 沉浸模式：右下角隐形退出区 */
     .immersive-exit-zone {
       position: fixed;
       right: 0;
@@ -618,7 +560,7 @@
       padding-left: 2px;
     }
 
-    /* ================= 右侧源码抽屉 ================= */
+    /* 右侧源码抽屉 */
     .drawer {
       position: fixed;
       top: 14px;
@@ -626,10 +568,6 @@
       bottom: 14px;
       width: var(--drawer-w);
       border-radius: 18px;
-      background: var(--glass-strong);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid var(--hairline);
       box-shadow:
         -8px 12px 40px rgba(20, 41, 30, 0.08),
         inset 0 1px 0 rgba(255, 255, 255, 0.85);
@@ -637,7 +575,7 @@
       display: flex;
       flex-direction: column;
       transform: translateX(calc(100% + 28px));
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.34s var(--ease-out);
     }
     .drawer.open { transform: translateX(0); }
 
@@ -663,15 +601,16 @@
       transition: background-color 0.18s ease;
     }
     .drawer-resizer:hover::after,
-    body.resizing-drawer .drawer-resizer::after {
-      background: rgba(30, 58, 43, 0.24);
+    body.resizing-drawer .drawer-resizer::after { background: rgba(30, 58, 43, 0.24); }
+
+    .drawer-head, .drawer-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     .drawer-head {
       padding: 16px 18px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: 10px;
     }
 
@@ -712,9 +651,7 @@
       color: #a13a3a;
       background: #fdf0f0;
     }
-    .status-pill.is-error .status-dot {
-      background: #d14d4d;
-    }
+    .status-pill.is-error .status-dot { background: #d14d4d; }
 
     .editor-toolbar {
       padding: 0 18px 10px;
@@ -731,23 +668,26 @@
       gap: 6px;
     }
 
-    .tool-chip {
-      height: 27px;
-      padding: 0 10px;
-      border-radius: 8px;
+    .tool-chip, .ghost-btn {
       border: 1px solid var(--hairline);
       background: #ffffff;
       color: var(--ink-secondary);
       font-family: var(--font-sans);
       font-size: 11.5px;
       cursor: pointer;
+    }
+
+    .tool-chip {
+      height: 27px;
+      padding: 0 10px;
+      border-radius: 8px;
       display: inline-flex;
       align-items: center;
       gap: 5px;
       transition: all 0.15s ease;
     }
 
-    .tool-chip:hover {
+    .tool-chip:hover, .ghost-btn:hover {
       color: var(--ink);
       border-color: var(--hairline-hover);
       background: var(--bg-canvas);
@@ -776,7 +716,7 @@
       overflow: hidden;
     }
 
-    /* ================= 源码编辑器 ================= */
+    /* 源码编辑器 */
     .editor-shell {
       flex: 1;
       display: flex;
@@ -794,6 +734,7 @@
     }
 
     .editor-gutter {
+      position: relative;
       width: 40px;
       flex-shrink: 0;
       padding: 14px 0;
@@ -833,20 +774,12 @@
       overflow: hidden;
     }
 
-    .editor-backdrop {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      pointer-events: none;
-    }
-
     .line-marker {
       position: absolute;
       left: 0;
       right: 0;
       height: var(--line-h);
       pointer-events: none;
-      display: none;
     }
 
     .line-marker.err { background: rgba(214, 72, 72, 0.095); }
@@ -869,7 +802,6 @@
       line-height: var(--line-h);
       letter-spacing: 0;
       tab-size: 2;
-      -moz-tab-size: 2;
       white-space: pre;
       font-variant-ligatures: none;
     }
@@ -901,21 +833,15 @@
       height: 6px;
     }
     .code-area::-webkit-scrollbar-track,
-    .err-box::-webkit-scrollbar-track {
-      background: transparent;
-    }
+    .err-box::-webkit-scrollbar-track { background: transparent; }
     .code-area::-webkit-scrollbar-thumb,
     .err-box::-webkit-scrollbar-thumb {
       background: rgba(30, 58, 43, 0.14);
       border-radius: 999px;
     }
     .code-area::-webkit-scrollbar-thumb:hover,
-    .err-box::-webkit-scrollbar-thumb:hover {
-      background: rgba(30, 58, 43, 0.28);
-    }
-    .code-area::-webkit-scrollbar-corner {
-      background: transparent;
-    }
+    .err-box::-webkit-scrollbar-thumb:hover { background: rgba(30, 58, 43, 0.28); }
+    .code-area::-webkit-scrollbar-corner { background: transparent; }
 
     .code-area::selection {
       background: rgba(30, 58, 43, 0.16);
@@ -946,9 +872,6 @@
 
     .drawer-foot {
       padding: 12px 18px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
       gap: 8px;
     }
 
@@ -957,27 +880,10 @@
       color: var(--ink-muted);
     }
 
-    .foot-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
     .ghost-btn {
       padding: 5px 11px;
       border-radius: 999px;
-      border: 1px solid var(--hairline);
-      background: #ffffff;
-      color: var(--ink-secondary);
-      font-family: var(--font-sans);
-      font-size: 11.5px;
-      cursor: pointer;
       transition: all 0.16s ease;
-    }
-    .ghost-btn:hover {
-      color: var(--ink);
-      border-color: var(--hairline-hover);
-      background: var(--bg-canvas);
     }
     .ghost-btn:active { transform: scale(0.96); }
 
@@ -997,34 +903,31 @@
       opacity: 0;
       pointer-events: none;
       z-index: 100;
-      transition: left 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      transition: left 0.34s var(--ease-out),
                   opacity 0.2s ease,
                   transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    .toast.drawer-open { left: calc((100% - var(--drawer-w) - 14px) / 2); }
     body.immersive .toast { top: 26px; left: 50%; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-    svg.ic {
-      width: 14px;
-      height: 14px;
+    svg.ic, svg.ic-xs {
       stroke: currentColor;
-      stroke-width: 1.75;
       fill: none;
       stroke-linecap: round;
       stroke-linejoin: round;
       flex-shrink: 0;
+    }
+
+    svg.ic {
+      width: 14px;
+      height: 14px;
+      stroke-width: 1.75;
     }
 
     svg.ic-xs {
       width: 12px;
       height: 12px;
-      stroke: currentColor;
       stroke-width: 1.9;
-      fill: none;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex-shrink: 0;
     }
 
     #preview-note {
@@ -1036,22 +939,21 @@
       font-size: 14px;
       text-align: center;
     }
-    .viewport { touch-action: none; }
     .dock-btn:disabled { opacity: .5; cursor: default; }
-    .sheet-trigger { min-width: 0; }
-    .dock-wrap { max-width: calc(100% - 24px); }
-    .dock { overflow-x: auto; scrollbar-width: none; }
     .dock > * { flex-shrink: 0; }
+
     @media (min-width: 901px) {
-      .dock-wrap.drawer-open { max-width: calc(100% - var(--drawer-w) - 38px); }
+      .drawer-open .topbar { right: calc(var(--drawer-w) + 30px); }
+      .drawer-open .sheet-switcher { max-width: calc(100vw - var(--drawer-w) - 210px); }
+      .drawer-open .viewport { width: calc(100% - var(--drawer-w) - 14px); }
+      .drawer-open .dock-wrap { max-width: calc(100% - var(--drawer-w) - 38px); }
+      .drawer-open .dock-wrap, .drawer-open .toast { left: calc((100% - var(--drawer-w) - 14px) / 2); }
     }
     @media (max-width: 900px) {
-      .topbar, .topbar.drawer-open { top: 16px; left: 16px; right: 16px; }
-      .sheet-switcher, .topbar.drawer-open .sheet-switcher { max-width: calc(100vw - 150px); }
+      .topbar { top: 16px; left: 16px; right: 16px; }
+      .sheet-switcher { max-width: calc(100vw - 150px); }
       .sheet-current-name { max-width: min(120px, 24vw); }
       .sheet-type-pill, .sheet-arrow, .sheet-sep { display: none; }
-      .viewport.drawer-open { width: 100%; }
-      .dock-wrap.drawer-open, .toast.drawer-open { left: 50%; }
       .drawer {
         top: 0; right: 0; bottom: 0;
         width: 100%;
@@ -1116,7 +1018,6 @@ stateDiagram-v2
   <!-- PANELS:END -->
 
   <header class="topbar" id="topbar">
-    <!-- 左上角：独立磨砂页签胶囊卡片（含图表语法分类标注） -->
     <div class="sheet-switcher" id="sheet-switcher">
       <div class="sheet-capsule">
         <button class="sheet-trigger" id="sheet-trigger" title="选择面板" aria-expanded="false" aria-controls="sheet-popover">
@@ -1145,16 +1046,12 @@ stateDiagram-v2
       </div>
     </div>
 
-    <!-- 右上角：双风格切换（默认经典 / 切手绘） -->
-    <div class="right-slot">
-      <div class="segmented look-switch">
-        <button class="seg-item active" data-look="classic" title="经典矢量风格">经典</button>
-        <button class="seg-item" data-look="handDrawn" title="手绘风格">手绘</button>
-      </div>
+    <div class="look-switch">
+      <button class="seg-item active" data-look="classic" title="经典矢量风格">经典</button>
+      <button class="seg-item" data-look="handDrawn" title="手绘风格">手绘</button>
     </div>
   </header>
 
-  <!-- 矢量画布 -->
   <main class="viewport" id="viewport">
     <div id="preview-note" role="status">正在加载 Mermaid…</div>
     <div class="stage" id="stage">
@@ -1162,7 +1059,6 @@ stateDiagram-v2
     </div>
   </main>
 
-  <!-- 沉浸模式右下角隐形退出触发区 -->
   <div class="immersive-exit-zone">
     <button class="btn-exit-immersive" id="btn-exit-immersive" title="退出沉浸模式 (ESC / F)">
       <svg class="ic-xs" viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
@@ -1171,7 +1067,6 @@ stateDiagram-v2
     </button>
   </div>
 
-  <!-- 底部居中悬浮胶囊 Dock -->
   <nav class="dock-wrap" id="dock-wrap">
     <div class="dock">
       <button class="dock-btn icon-only" id="btn-out" title="缩小 (-)">
@@ -1218,7 +1113,6 @@ stateDiagram-v2
     </div>
   </nav>
 
-  <!-- 右侧源码抽屉 -->
   <aside class="drawer" id="drawer" inert>
     <div class="drawer-resizer" id="drawer-resizer" title="拖拽调整宽度"></div>
 
@@ -1235,7 +1129,6 @@ stateDiagram-v2
       </button>
     </div>
 
-    <!-- Mermaid 专属快捷微调工具条 -->
     <div class="editor-toolbar">
       <div class="toolbar-left">
         <button class="tool-chip" id="btn-flip-dir" title="一键翻转流程图方向 (LR ↔ TD)">
@@ -1257,11 +1150,8 @@ stateDiagram-v2
       <div class="editor-shell">
         <div class="editor-gutter" id="editor-gutter"></div>
         <div class="editor-stage">
-          <div class="editor-backdrop">
-            <div class="line-marker err" id="err-line-marker"></div>
-            <div class="line-marker flash" id="flash-line-marker"></div>
-            <pre class="editor-highlight" id="editor-highlight" aria-hidden="true"></pre>
-          </div>
+          <div class="line-marker" id="line-marker" hidden></div>
+          <pre class="editor-highlight" id="editor-highlight" aria-hidden="true"></pre>
           <textarea aria-label="Mermaid 源码" wrap="off" class="code-area" id="code-area" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
         </div>
       </div>
@@ -1270,9 +1160,7 @@ stateDiagram-v2
 
     <div class="drawer-foot">
       <span class="foot-hint">双击节点可定位源码</span>
-      <div class="foot-actions">
-        <button class="ghost-btn" id="btn-copy-raw">纯代码</button>
-      </div>
+      <button class="ghost-btn" id="btn-copy-raw">纯代码</button>
     </div>
   </aside>
 
@@ -1280,8 +1168,7 @@ stateDiagram-v2
 
   <script>
     (function () {
-      const LINE_H = 21;
-      const PAD_TOP = 14;
+      const byId = id => document.getElementById(id);
 
       /* 唯一主视觉色板：清浅森雾白（全图表通用） */
       const THEME_VARS = {
@@ -1608,38 +1495,30 @@ stateDiagram-v2
         }).join('\n').trim();
       }
 
-      const topbar = document.getElementById('topbar');
-      const sheetSwitcher = document.getElementById('sheet-switcher');
-      const sheetTrigger = document.getElementById('sheet-trigger');
-      const sheetBadge = document.getElementById('sheet-badge');
-      const sheetCurrentName = document.getElementById('sheet-current-name');
-      const sheetTypePill = document.getElementById('sheet-type-pill');
-      const popoverList = document.getElementById('popover-list');
-      const popoverCount = document.getElementById('popover-count');
-      const btnCopyAll = document.getElementById('btn-copy-all');
-      const copyMdIcon = document.getElementById('copy-md-icon');
-      const copyMdLabel = document.getElementById('copy-md-label');
-      const viewport = document.getElementById('viewport');
-      const stage = document.getElementById('stage');
-      const root = document.getElementById('diagram-root');
-      const codeArea = document.getElementById('code-area');
-      const editorGutter = document.getElementById('editor-gutter');
-      const editorHighlight = document.getElementById('editor-highlight');
-      const errLineMarker = document.getElementById('err-line-marker');
-      const flashLineMarker = document.getElementById('flash-line-marker');
-      const statusPill = document.getElementById('status-pill');
-      const statusText = document.getElementById('status-text');
-      const errBox = document.getElementById('err-box');
-      const btnFlipDir = document.getElementById('btn-flip-dir');
-      const dirLabel = document.getElementById('dir-label');
-      const btnLayout = document.getElementById('btn-layout');
-      const layoutLabel = document.getElementById('layout-label');
-      const zoomVal = document.getElementById('zoom-val');
-      const drawer = document.getElementById('drawer');
-      const drawerResizer = document.getElementById('drawer-resizer');
-      const dockWrap = document.getElementById('dock-wrap');
-      const btnCode = document.getElementById('btn-code');
-      const toastEl = document.getElementById('toast');
+      const sheetSwitcher = byId('sheet-switcher');
+      const sheetTrigger = byId('sheet-trigger');
+      const sheetTypePill = byId('sheet-type-pill');
+      const popoverList = byId('popover-list');
+      const btnCopyAll = byId('btn-copy-all');
+      const copyMdIcon = byId('copy-md-icon');
+      const copyMdLabel = byId('copy-md-label');
+      const viewport = byId('viewport');
+      const stage = byId('stage');
+      const root = byId('diagram-root');
+      const codeArea = byId('code-area');
+      const editorGutter = byId('editor-gutter');
+      const editorHighlight = byId('editor-highlight');
+      const lineMarker = byId('line-marker');
+      const statusPill = byId('status-pill');
+      const statusText = byId('status-text');
+      const errBox = byId('err-box');
+      const btnLayout = byId('btn-layout');
+      const layoutLabel = byId('layout-label');
+      const zoomVal = byId('zoom-val');
+      const drawer = byId('drawer');
+      const drawerResizer = byId('drawer-resizer');
+      const btnCode = byId('btn-code');
+      const toastEl = byId('toast');
 
       function pad2(n) { return String(n).padStart(2, '0'); }
 
@@ -1652,9 +1531,9 @@ stateDiagram-v2
 
       // 缺少注入内容时明确提示，避免默认图掩盖生成错误。
       if (!panels.length) {
-        document.getElementById('preview-note').textContent = '没有图表内容，请检查面板注入区。';
-        topbar.remove();
-        dockWrap.remove();
+        byId('preview-note').textContent = '没有图表内容，请检查面板注入区。';
+        byId('topbar').remove();
+        byId('dock-wrap').remove();
         return;
       }
       if (document.title.startsWith('{{')) document.title = panels[0].title + ' · Mermaid';
@@ -1666,16 +1545,15 @@ stateDiagram-v2
       let isImmersive = false;
       let renderSeq = 0;
       let debounce;
-      const previewNote = document.getElementById('preview-note');
+      const previewNote = byId('preview-note');
       function setPreview(message, busy = false) {
         previewNote.textContent = message;
         previewNote.hidden = !message;
-        document.getElementById('btn-svg').disabled = busy || !!message;
-        document.getElementById('btn-png').disabled = busy || !!message;
+        byId('btn-svg').disabled = busy || !!message;
+        byId('btn-png').disabled = busy || !!message;
       }
-      let errorLineNum = null;
-      let flashLineNum = null;
-      let flashTimer = null;
+      let markedRow;
+      let flashTimer;
 
       let baseW = 800;
       let baseH = 500;
@@ -1694,93 +1572,74 @@ stateDiagram-v2
         showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
       }
 
-      /* ================= Mermaid 语法高亮 ================= */
+      /* Mermaid 语法高亮 */
       function escapeHtml(str) {
         return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       }
 
+      // 一次匹配，避免再次高亮字符串或已生成的标签。
+      const tokenRules = {
+        str: /\|[^|\n]+\||"[^"\n]*"/,
+        hex: /#[0-9a-fA-F]{3,6}\b/,
+        arr: /&lt;--&gt;|&lt;==&gt;|-\.-&gt;|&lt;-\.-|--&gt;&gt;|-&gt;&gt;|--&gt;|==&gt;|-&gt;|---|===|\.-/,
+        kw: /\b(?:flowchart|graph|sequenceDiagram|mindmap|timeline|swimlane-beta|gantt|dateFormat|axisFormat|tickInterval|excludes|after|milestone|todayMarker|erDiagram|PK|FK|UK|classDiagram|journey|stateDiagram-v2|stateDiagram|state|as|subgraph|end|direction|classDef|class|style|linkStyle|participant|actor|autonumber|Note|over|left of|right of|loop|alt|else|opt|par|and|rect|title|section|root)\b/,
+        dir: /\b(?:LR|RL|TD|TB|BT)\b/
+      };
+      const tokens = new RegExp(Object.entries(tokenRules)
+        .map(([name, rule]) => `(?<${name}>${rule.source})`).join('|'), 'g');
+
       function highlightMermaidLine(rawLine, inFrontmatter) {
-        const esc = escapeHtml(rawLine);
-        if (inFrontmatter) return `<span class="tok-fm">${esc}</span>`;
-        if (/^\s*%%/.test(rawLine)) return `<span class="tok-com">${esc}</span>`;
-
-        const tokens = [];
-        const stash = (html) => {
-          const id = `\u0000T${tokens.length}\u0000`;
-          tokens.push(html);
-          return id;
-        };
-
-        let line = esc;
-        line = line.replace(/\|[^|\n]+\|/g, (m) => stash(`<span class="tok-str">${m}</span>`));
-        line = line.replace(/"[^"\n]*"/g, (m) => stash(`<span class="tok-str">${m}</span>`));
-        line = line.replace(/#[0-9a-fA-F]{3,6}\b/g, (m) => stash(`<span class="tok-hex">${m}</span>`));
-        line = line.replace(
-          /(&lt;--&gt;|&lt;==&gt;|-\.-&gt;|&lt;-\.-|--&gt;&gt;|-&gt;&gt;|--&gt;|==&gt;|-&gt;|---|===|\.-)/g,
-          (m) => stash(`<span class="tok-arr">${m}</span>`)
-        );
-        line = line.replace(
-          /\b(flowchart|graph|sequenceDiagram|mindmap|timeline|swimlane-beta|gantt|dateFormat|axisFormat|tickInterval|excludes|after|milestone|todayMarker|erDiagram|PK|FK|UK|classDiagram|journey|stateDiagram-v2|stateDiagram|state|as|subgraph|end|direction|classDef|class|style|linkStyle|participant|actor|autonumber|Note|over|left of|right of|loop|alt|else|opt|par|and|rect|title|section|root)\b/g,
-          (m) => stash(`<span class="tok-kw">${m}</span>`)
-        );
-        line = line.replace(/\b(LR|RL|TD|TB|BT)\b/g, (m) => stash(`<span class="tok-dir">${m}</span>`));
-
-        return line.replace(/\u0000T(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
+        const line = escapeHtml(rawLine);
+        if (inFrontmatter) return `<span class="tok-fm">${line}</span>`;
+        if (/^\s*%%/.test(line)) return `<span class="tok-com">${line}</span>`;
+        return line.replace(tokens, (text, ...args) => {
+          const groups = args.at(-1);
+          const kind = Object.keys(groups).find(name => groups[name] !== undefined);
+          return `<span class="tok-${kind}">${text}</span>`;
+        });
       }
 
-      function updateEditorVisuals() {
+      function syncEditor(switching = false) {
+        const panel = panels[currentIndex];
         const text = codeArea.value;
+        const previousType = panel.meta.syntax;
+        if (text !== panel.code) {
+          panel.code = text;
+          panel.meta = detectDiagramMeta(text);
+        }
         const lines = text.split('\n');
 
-        let inFm = false;
-        const highlighted = lines.map((line, idx) => {
-          if (idx === 0 && line.trim() === '---') {
-            inFm = true;
-            return highlightMermaidLine(line, true);
-          }
-          if (inFm && line.trim() === '---') {
-            inFm = false;
-            return highlightMermaidLine(line, true);
-          }
-          return highlightMermaidLine(line, inFm);
-        }).join('\n');
+        const fmEnd = lines[0].trim() === '---' ? lines.findIndex((line, i) => i > 0 && line.trim() === '---') : -1;
+        const highlighted = lines.map((line, i) => highlightMermaidLine(line, i <= fmEnd)).join('\n');
 
         editorHighlight.innerHTML = highlighted + (text.endsWith('\n') ? '\n ' : '');
 
-        editorGutter.innerHTML = lines.map((_, i) => {
-          const n = i + 1;
-          let cls = 'gutter-line';
-          if (n === errorLineNum) cls += ' is-err';
-          else if (n === flashLineNum) cls += ' is-flash';
-          return `<div class="${cls}">${n}</div>`;
-        }).join('');
-
-        if (errorLineNum && errorLineNum <= lines.length) {
-          errLineMarker.style.display = 'block';
-          errLineMarker.style.top = `${PAD_TOP + (errorLineNum - 1) * LINE_H}px`;
-        } else {
-          errLineMarker.style.display = 'none';
+        markLine();
+        if (editorGutter.childElementCount !== lines.length) {
+          editorGutter.innerHTML = lines.map((_, i) => `<div class="gutter-line">${i + 1}</div>`).join('');
         }
-
-        if (flashLineNum && flashLineNum <= lines.length) {
-          flashLineMarker.style.display = 'block';
-          flashLineMarker.style.opacity = '1';
-          flashLineMarker.style.top = `${PAD_TOP + (flashLineNum - 1) * LINE_H}px`;
-        } else {
-          flashLineMarker.style.display = 'none';
-        }
-
         syncEditorScroll();
         syncToolbarState();
+        if (switching || previousType !== panel.meta.syntax) syncSheetUI();
+      }
+
+      // 错误和定位共用行标记，行高与内边距取自行号列。
+      function markLine(line, kind) {
+        clearTimeout(flashTimer);
+        markedRow?.classList.remove('is-err', 'is-flash');
+        markedRow = line && editorGutter.children[line - 1];
+        lineMarker.hidden = !markedRow;
+        if (!markedRow) return;
+        markedRow.classList.add('is-' + kind);
+        lineMarker.className = 'line-marker ' + kind;
+        lineMarker.style.opacity = '1';
+        syncEditorScroll();
       }
 
       function syncEditorScroll() {
-        editorHighlight.scrollTop = codeArea.scrollTop;
+        editorHighlight.scrollTop = editorGutter.scrollTop = codeArea.scrollTop;
         editorHighlight.scrollLeft = codeArea.scrollLeft;
-        editorGutter.scrollTop = codeArea.scrollTop;
-        const offsetTop = -codeArea.scrollTop;
-        if (errorLineNum) errLineMarker.style.top = `${PAD_TOP + (errorLineNum - 1) * LINE_H + offsetTop}px`;
-        if (flashLineNum) flashLineMarker.style.top = `${PAD_TOP + (flashLineNum - 1) * LINE_H + offsetTop}px`;
+        if (markedRow) lineMarker.style.top = `${markedRow.offsetTop - codeArea.scrollTop}px`;
       }
 
       codeArea.addEventListener('scroll', syncEditorScroll);
@@ -1838,19 +1697,19 @@ stateDiagram-v2
       const flowDirection = /(^[ \t]*(?:flowchart|graph)\s+)(LR|RL|TD|TB|BT)\b/m;
       const horizontal = dir => dir === 'LR' || dir === 'RL';
       function syncToolbarState() {
-        const match = detectDiagramMeta(codeArea.value).finish === polishFlow && codeArea.value.match(flowDirection);
+        const match = panels[currentIndex].meta.finish === polishFlow && codeArea.value.match(flowDirection);
         btnLayout.closest('.toolbar-left').hidden = !match;
         btnLayout.disabled = !match || !window.mermaid;
-        if (match) dirLabel.textContent = `当前 ${match[2]} · ${horizontal(match[2]) ? '翻竖' : '翻横'}`;
+        if (match) byId('dir-label').textContent = `当前 ${match[2]} · ${horizontal(match[2]) ? '翻竖' : '翻横'}`;
       }
 
-      btnFlipDir.addEventListener('click', () => {
+      byId('btn-flip-dir').addEventListener('click', () => {
         const nextCode = codeArea.value.replace(flowDirection,
           (_, prefix, dir) => prefix + (horizontal(dir) ? 'TD' : 'LR'));
         if (nextCode !== codeArea.value) {
           codeArea.value = nextCode;
-          updateEditorVisuals();
-          render(nextCode);
+          syncEditor();
+          render();
           showToast('已翻转流程图方向');
         }
       });
@@ -1885,43 +1744,35 @@ stateDiagram-v2
           layoutLabel.textContent = '布局: Dagre';
           showToast('已切回默认 Dagre 布局');
         }
-        render(codeArea.value);
+        render();
       });
 
-      document.getElementById('btn-reset-code').addEventListener('click', () => {
+      byId('btn-reset-code').addEventListener('click', () => {
         const p = panels[currentIndex];
         codeArea.value = p.originalCode;
-        errorLineNum = null;
-        updateEditorVisuals();
-        render(p.originalCode);
+        syncEditor();
+        render();
         showToast('已还原当前面板初始代码');
       });
 
-      /* ================= 从图表定位源码 ================= */
+      /* 从图表定位源码 */
       function jumpToSourceLine(lineIdx) {
         if (lineIdx < 0) return;
         const lines = codeArea.value.split('\n');
+        if (lineIdx >= lines.length) return;
         let charStart = 0;
         for (let i = 0; i < lineIdx; i++) charStart += lines[i].length + 1;
         const charEnd = charStart + lines[lineIdx].length;
 
-        flashLineNum = lineIdx + 1;
-        updateEditorVisuals();
-
-        const targetScroll = Math.max(0, PAD_TOP + lineIdx * LINE_H - codeArea.clientHeight / 2 + LINE_H);
-        codeArea.scrollTop = targetScroll;
+        markLine(lineIdx + 1, 'flash');
+        codeArea.scrollTop = markedRow.offsetTop + markedRow.offsetHeight - codeArea.clientHeight / 2;
         syncEditorScroll();
-
         codeArea.focus();
         codeArea.setSelectionRange(charStart, charEnd);
 
-        clearTimeout(flashTimer);
         flashTimer = setTimeout(() => {
-          flashLineMarker.style.opacity = '0';
-          setTimeout(() => {
-            flashLineNum = null;
-            updateEditorVisuals();
-          }, 420);
+          lineMarker.style.opacity = '0';
+          flashTimer = setTimeout(markLine, 450);
         }, 1500);
       }
 
@@ -2061,7 +1912,7 @@ stateDiagram-v2
         locateNodeInSource(e.target, false);
       });
 
-      /* ================= 抽屉左边缘拖拽调宽 ================= */
+      /* 抽屉左边缘拖拽调宽 */
       let resizing = false;
       drawerResizer.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -2076,28 +1927,33 @@ stateDiagram-v2
         document.documentElement.style.setProperty('--drawer-w', `${Math.round(nextW)}px`);
       });
 
-      drawerResizer.addEventListener('pointerup', () => {
+      drawerResizer.addEventListener('lostpointercapture', () => {
         if (!resizing) return;
         resizing = false;
         document.body.classList.remove('resizing-drawer');
+        fitToViewport();
       });
 
-      /* ================= 左上角多面板胶囊与清单 ================= */
+      /* 左上角多面板胶囊与清单 */
+      function setItemType(item, meta) {
+        item.querySelector('.popover-type-label').textContent = meta.label;
+        item.querySelector('.popover-type-code').textContent = meta.syntax;
+      }
+
       function buildPopoverList() {
         if (panels.length <= 1) {
           sheetSwitcher.classList.add('single');
           sheetTrigger.disabled = true;
           sheetTrigger.removeAttribute('title');
-          btnCopyAll.classList.add('hidden');
+          btnCopyAll.hidden = true;
           return;
         }
 
-        popoverCount.textContent = `${pad2(panels.length)} 张`;
-        popoverList.innerHTML = '';
+        byId('popover-count').textContent = `${pad2(panels.length)} 张`;
 
         panels.forEach((p, idx) => {
           const item = document.createElement('button');
-          item.className = `popover-item${idx === currentIndex ? ' active' : ''}`;
+          item.className = 'popover-item';
           item.innerHTML = `
             <span class="popover-item-left">
               <span class="popover-num">${pad2(idx + 1)}</span>
@@ -2112,6 +1968,7 @@ stateDiagram-v2
             <svg class="ic-xs popover-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
           `;
           item.querySelector('.popover-title').textContent = p.title;
+          setItemType(item, p.meta);
           item.addEventListener('click', () => {
             switchPanel(idx);
             togglePopover(false);
@@ -2122,70 +1979,58 @@ stateDiagram-v2
 
       function syncSheetUI() {
         const cur = panels[currentIndex];
-        sheetCurrentName.textContent = cur.title;
+        byId('sheet-current-name').textContent = cur.title;
         sheetTypePill.textContent = cur.meta.syntax;
         sheetTypePill.title = `图表分类：${cur.meta.label} (${cur.meta.syntax})`;
 
         if (panels.length <= 1) return;
 
-        sheetBadge.textContent = `${pad2(currentIndex + 1)} / ${pad2(panels.length)}`;
-        popoverList.querySelectorAll('.popover-item').forEach((el, idx) => {
-          el.classList.toggle('active', idx === currentIndex);
-          const lbl = el.querySelector('.popover-type-label');
-          const code = el.querySelector('.popover-type-code');
-          if (lbl) lbl.textContent = panels[idx].meta.label;
-          if (code) code.textContent = panels[idx].meta.syntax;
-        });
+        byId('sheet-badge').textContent = `${pad2(currentIndex + 1)} / ${pad2(panels.length)}`;
+        popoverList.querySelector('.active')?.classList.remove('active');
+        const item = popoverList.children[currentIndex];
+        item.classList.add('active');
+        setItemType(item, cur.meta);
       }
 
-      function togglePopover(force) {
+      function togglePopover(open = !sheetSwitcher.classList.contains('open')) {
         if (panels.length <= 1) return;
-        const next = typeof force === 'boolean' ? force : !sheetSwitcher.classList.contains('open');
-        sheetSwitcher.classList.toggle('open', next);
-        sheetTrigger.setAttribute('aria-expanded', String(next));
-        document.getElementById('sheet-popover').inert = !next;
+        sheetSwitcher.classList.toggle('open', open);
+        sheetTrigger.setAttribute('aria-expanded', String(open));
+        byId('sheet-popover').inert = !open;
       }
 
-      sheetTrigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        togglePopover();
-      });
+      sheetTrigger.addEventListener('click', () => togglePopover());
 
       document.addEventListener('click', (e) => {
         if (!sheetSwitcher.contains(e.target)) togglePopover(false);
       });
 
-      document.getElementById('btn-prev').addEventListener('click', () => {
-        switchPanel((currentIndex - 1 + panels.length) % panels.length);
-      });
-
-      document.getElementById('btn-next').addEventListener('click', () => {
-        switchPanel((currentIndex + 1) % panels.length);
-      });
+      function stepPanel(delta) {
+        switchPanel((currentIndex + delta + panels.length) % panels.length);
+      }
+      byId('btn-prev').addEventListener('click', () => stepPanel(-1));
+      byId('btn-next').addEventListener('click', () => stepPanel(1));
 
       /* 沉浸模式 */
-      function toggleImmersive(force) {
-        const next = typeof force === 'boolean' ? force : !isImmersive;
+      function toggleImmersive(next = !isImmersive) {
         if (next === isImmersive) return;
         isImmersive = next;
 
+        document.body.classList.toggle('immersive', isImmersive);
         if (isImmersive) {
           togglePopover(false);
           if (drawer.classList.contains('open')) toggleDrawer(false);
-          document.body.classList.add('immersive');
           showToast('沉浸模式 · 按 ESC 或移至右下角退出');
-          fitToViewport();
         } else {
-          document.body.classList.remove('immersive');
           toastEl.classList.remove('show');
-          fitToViewport();
         }
+        fitToViewport();
       }
 
-      document.getElementById('btn-immersive').addEventListener('click', () => toggleImmersive(true));
-      document.getElementById('btn-exit-immersive').addEventListener('click', () => toggleImmersive(false));
+      byId('btn-immersive').addEventListener('click', () => toggleImmersive(true));
+      byId('btn-exit-immersive').addEventListener('click', () => toggleImmersive(false));
 
-      /* ================= 缩放与渲染 ================= */
+      /* 缩放与渲染 */
       function viewKey() {
         return [viewport.clientWidth, viewport.clientHeight, currentLook, currentLayout, isImmersive].join('/');
       }
@@ -2249,13 +2094,11 @@ stateDiagram-v2
         return {status: '第 ' + line + ' 行有误', line, message: message.replace(match[0], 'line ' + line)};
       }
 
-      async function render(code, restoreView = false) {
+      async function render(restoreView = false) {
         clearTimeout(debounce);
         const seq = ++renderSeq;
         const p = panels[currentIndex];
-        p.code = code;
-        p.meta = detectDiagramMeta(code);
-        syncSheetUI();
+        const code = p.code;
 
         const {syntax: kind, finish, sketch: canSketch} = p.meta;
         const isFlow = finish === polishFlow;
@@ -2304,12 +2147,13 @@ stateDiagram-v2
           root.innerHTML = kind === 'classDiagram' ? svg.replace(/\u2060(__\w+__)\u2060/g, '$1') : svg;
           p.renderedCode = code;
 
-          errorLineNum = null;
-          statusPill.classList.remove('is-error');
-          statusText.textContent = '语法正常';
-          errBox.textContent = '';
-          errBox.style.display = 'none';
-          updateEditorVisuals();
+          if (statusPill.classList.contains('is-error')) {
+            statusPill.classList.remove('is-error');
+            statusText.textContent = '语法正常';
+            errBox.textContent = '';
+            errBox.style.display = 'none';
+            markLine();
+          }
 
           const svgEl = root.querySelector('svg');
           if (svgEl) {
@@ -2345,35 +2189,31 @@ stateDiagram-v2
           const diagnostic = await editorDiagnostic(err, code, isFlow);
           if (seq !== renderSeq) return;
           root.replaceChildren();
-          errorLineNum = diagnostic.line ?? null;
+          markLine(diagnostic.line, 'err');
           statusPill.classList.add('is-error');
           statusText.textContent = diagnostic.status;
           setPreview(window.mermaid ? '暂时无法绘制，请打开源码检查。' : diagnostic.message);
           errBox.textContent = diagnostic.message;
           errBox.style.display = 'block';
-          updateEditorVisuals();
           root.classList.remove('initializing');
         }
       }
 
       function switchPanel(nextIdx) {
         if (nextIdx === currentIndex || nextIdx < 0 || nextIdx >= panels.length) return;
-        panels[currentIndex].code = codeArea.value;
 
         root.classList.add('switching');
         currentIndex = nextIdx;
         const target = panels[currentIndex];
         codeArea.value = target.code;
-        errorLineNum = null;
-        flashLineNum = null;
-        updateEditorVisuals();
+        syncEditor(true);
 
         if (isImmersive) {
           showToast(`${pad2(currentIndex + 1)} / ${pad2(panels.length)} · ${target.title}`);
         }
 
         const sameView = target.viewport === viewKey() && target.code === target.renderedCode;
-        render(target.code, sameView).finally(() => {
+        render(sameView).finally(() => {
           requestAnimationFrame(() => root.classList.remove('switching'));
         });
       }
@@ -2427,9 +2267,9 @@ stateDiagram-v2
         applyVectorLayout();
       }
 
-      document.getElementById('btn-in').addEventListener('click', () => zoomAt(1.2));
-      document.getElementById('btn-out').addEventListener('click', () => zoomAt(1 / 1.2));
-      document.getElementById('btn-fit').addEventListener('click', fitToViewport);
+      byId('btn-in').addEventListener('click', () => zoomAt(1.2));
+      byId('btn-out').addEventListener('click', () => zoomAt(1 / 1.2));
+      byId('btn-fit').addEventListener('click', fitToViewport);
       zoomVal.addEventListener('click', fitToViewport);
 
       window.addEventListener('keydown', (e) => {
@@ -2447,47 +2287,40 @@ stateDiagram-v2
         if (e.key === '=' || e.key === '+') zoomAt(1.15);
         if (e.key === '-') zoomAt(1 / 1.15);
         if (e.key === '0') fitToViewport();
-        if (panels.length > 1 && e.key === 'ArrowRight') {
+        if (panels.length > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
           e.preventDefault();
-          switchPanel((currentIndex + 1) % panels.length);
-        }
-        if (panels.length > 1 && e.key === 'ArrowLeft') {
-          e.preventDefault();
-          switchPanel((currentIndex - 1 + panels.length) % panels.length);
+          stepPanel(e.key === 'ArrowRight' ? 1 : -1);
         }
       });
 
       // 双风格切换（经典 / 手绘）
-      document.querySelectorAll('.look-switch .seg-item').forEach((btn) => {
+      const lookButtons = document.querySelectorAll('.look-switch .seg-item');
+      for (const btn of lookButtons) {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.look-switch .seg-item').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
+          if (currentLook === btn.dataset.look) return;
           currentLook = btn.dataset.look;
-          render(codeArea.value);
+          lookButtons.forEach(b => b.classList.toggle('active', b === btn));
+          render();
         });
-      });
+      }
 
       // 源码抽屉（同步驱动顶栏、画布、Dock 与 Toast 避让）
-      function toggleDrawer(force) {
-        const open = typeof force === 'boolean' ? force : !drawer.classList.contains('open');
+      function toggleDrawer(open = !drawer.classList.contains('open')) {
         drawer.classList.toggle('open', open);
-        topbar.classList.toggle('drawer-open', open);
-        viewport.classList.toggle('drawer-open', open);
-        dockWrap.classList.toggle('drawer-open', open);
-        toastEl.classList.toggle('drawer-open', open);
+        document.body.classList.toggle('drawer-open', open);
         btnCode.classList.toggle('active', open);
         drawer.inert = !open;
         if (!open) btnCode.focus({preventScroll:true});
       }
       btnCode.addEventListener('click', () => toggleDrawer());
-      document.getElementById('btn-close-drawer').addEventListener('click', () => toggleDrawer(false));
+      byId('btn-close-drawer').addEventListener('click', () => toggleDrawer(false));
 
       codeArea.addEventListener('input', () => {
         renderSeq++;
         setPreview(root.querySelector('svg') ? '' : '正在绘制…', true);
-        updateEditorVisuals();
+        syncEditor();
         clearTimeout(debounce);
-        debounce = setTimeout(() => render(codeArea.value), 240);
+        debounce = setTimeout(render, 240);
       });
 
       async function copyText(str, tip) {
@@ -2511,33 +2344,41 @@ stateDiagram-v2
         return true;
       }
 
-      /* 主复制按钮瞬时对勾微反馈 */
-      const COPY_ICON_SVG = '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
-      const CHECK_ICON_SVG = '<polyline points="20 6 9 17 4 12"/>';
+      function markdown(code) {
+        return '```mermaid\n' + portable(code) + '\n```';
+      }
+
+      const copyIcon = copyMdIcon.innerHTML;
       let copyResetTimer;
 
-      document.getElementById('btn-copy-md').addEventListener('click', async () => {
-        if (!await copyText('```mermaid\n' + portable(codeArea.value) + '\n```', '已复制当前面板 Markdown 代码块')) return;
-        copyMdIcon.innerHTML = CHECK_ICON_SVG;
+      byId('btn-copy-md').addEventListener('click', async () => {
+        if (!await copyText(markdown(codeArea.value), '已复制当前面板 Markdown 代码块')) return;
+        copyMdIcon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
         copyMdLabel.textContent = '已复制';
         clearTimeout(copyResetTimer);
         copyResetTimer = setTimeout(() => {
-          copyMdIcon.innerHTML = COPY_ICON_SVG;
+          copyMdIcon.innerHTML = copyIcon;
           copyMdLabel.textContent = '复制 MD';
         }, 1400);
       });
 
       btnCopyAll.addEventListener('click', () => {
-        panels[currentIndex].code = codeArea.value;
         const bundle = panels.map((p, idx) =>
-          `## ${pad2(idx + 1)}. ${p.title}\n\n\`\`\`mermaid\n${portable(p.code)}\n\`\`\``
+          `## ${pad2(idx + 1)}. ${p.title}\n\n${markdown(p.code)}`
         ).join('\n\n');
         copyText(bundle, `已打包复制全部 ${panels.length} 张面板为 Markdown 文档`);
       });
 
-      document.getElementById('btn-copy-raw').addEventListener('click', () => {
+      byId('btn-copy-raw').addEventListener('click', () => {
         copyText(portable(codeArea.value), '已复制纯 Mermaid 源码');
       });
+
+      function download(url, filename) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.click();
+      }
 
       // 导出尺寸取自原始 viewBox，与当前视口缩放无关。
       function exportSvg() {
@@ -2553,21 +2394,18 @@ stateDiagram-v2
         return clone;
       }
 
-      document.getElementById('btn-svg').addEventListener('click', () => {
+      byId('btn-svg').addEventListener('click', () => {
         const clone = exportSvg();
         if (!clone) return;
         const blob = new Blob([clone.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${panels[currentIndex].title}.svg`;
-        a.click();
+        download(url, `${panels[currentIndex].title}.svg`);
         URL.revokeObjectURL(url);
         showToast('已导出矢量 SVG');
       });
 
       // 导出 3 倍 PNG
-      document.getElementById('btn-png').addEventListener('click', () => {
+      byId('btn-png').addEventListener('click', () => {
         const clone = exportSvg();
         if (!clone) return;
         const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(clone.outerHTML);
@@ -2586,11 +2424,9 @@ stateDiagram-v2
             ctx.fillStyle = THEME_VARS.background;
             ctx.fillRect(0, 0, w + pad * 2, h + pad * 2);
             ctx.drawImage(img, pad, pad, w, h);
-            const a = document.createElement('a');
-            a.href = canvas.toDataURL('image/png');
-            if (a.href === 'data:,') throw new Error('PNG 超出浏览器画布大小');
-            a.download = `${pngName}@3x.png`;
-            a.click();
+            const url = canvas.toDataURL('image/png');
+            if (url === 'data:,') throw new Error('PNG 超出浏览器画布大小');
+            download(url, `${pngName}@3x.png`);
             showToast('已导出 3 倍 PNG');
           } catch {
             showToast('PNG 导出失败，请尝试导出 SVG');
@@ -2603,13 +2439,12 @@ stateDiagram-v2
       // 初始化与防抖 resize
       buildPopoverList();
       codeArea.value = panels[0].code;
-      updateEditorVisuals();
-      render(panels[0].code);
+      syncEditor(true);
+      render();
 
       viewport.addEventListener('transitionend', e => {
         if (e.target === viewport && e.propertyName === 'width') fitToViewport();
       });
-      drawerResizer.addEventListener('pointerup', fitToViewport);
       let resizeRaf;
       window.addEventListener('resize', () => {
         cancelAnimationFrame(resizeRaf);

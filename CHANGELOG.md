@@ -1,5 +1,11 @@
 # 版本记录
 
+## v1.1.2 · 2026-12-14
+
+- 合并公共控件样式、源码行标记、面板切换和导出逻辑。保留十种图表、独立 HTML 和原有面板格式。
+- 将文案规范并入[布局指南](references/design/layout.md)，把母版升级检查移入[维护指南](docs/extending.md)，减少日常出图需要阅读的内容。
+- 验收页的内嵌缩略图改用无损 WebP，仍可离线预览。
+
 ## v1.1.1 · 2026-12-14
 
 - 修复逐键输入 ER 关系时多出右花括号、泳道紧凑写法无法定位、类图注释被当成类名和 Python 特殊方法下划线消失的问题。
@@ -46,6 +52,6 @@ Diagram Paper 首个正式版本。
 ## 发布检查
 
 1. 在本文件顶部按版本倒序记录日期、用户可见的变化和必要的迁移说明，同步 `metadata.version`。
-2. 核对 [README](README.md) 示例、[验收页](tests/index.html)和资源链接。修改母版或升级引擎时执行[完整交互检查](references/quality/review.md)与[边界回归](tests/edge-cases.md)。
+2. 核对 [README](README.md) 示例、[验收页](tests/index.html)和资源链接。修改母版或升级引擎时执行[完整交互检查](docs/extending.md)与[边界回归](tests/edge-cases.md)。
 3. 检查提交清单，排除临时产物和个人配置。将版本提交标记为同名附注标签，例如 `git tag -a v1.0.0 -m "Diagram Paper v1.0.0"`。
 4. 确认分支与标签指向预期提交，再将两者推送到目标仓库。已经发布的标签保持不变，后续修复使用新版本。
