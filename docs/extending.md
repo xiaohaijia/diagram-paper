@@ -28,7 +28,7 @@
 
 1. 在 `diagrams` 中登记 `[syntax, label, finish, sketch]`。依次填写原生语法名、中文显示名、SVG 处理函数和手绘支持标记。无需处理 SVG 时使用 `null`，手绘通过实测后再设为 `true`。
 2. 检查 `detectDiagramMeta` 能否识别语法首词、注释和别名。仅在引擎确实接受别名时增加映射。能渲染但只显示通用标签“图表”时，先核对登记项。
-3. 复用 `THEME_VARS`。若需调整生成的 SVG，在专属 `polish…(svg)` 中限定选择范围，复查文字和边界。需要读取原始语义时可接收第二个参数 `code`，例如旅程图的分值。流程图专用的 `polishFlow` 还控制角色样式、方向与布局，其他图种不要复用这个回调。
+3. 复用 `THEME_VARS`。若需调整生成的 SVG，在专属 `polish…(svg)` 中限定选择范围，复查文字和边界。旅程图在渲染前计算卡片宽度，第二个参数传入同一份任务与评分数据。流程图专用的 `polishFlow` 还控制角色样式、方向与布局，其他图种不要复用这个回调。
 4. 检查 `render` 的布局配置、`syncToolbarState` 的可用操作，以及 `highlightMermaidLine` 和 `locateNodeInSource` 对新语法的表现。复制结果经 `portable` 处理后，应能在相同版本的原生 Mermaid 中直接渲染。
 
 日常出图遵循[两处可写区域](../references/output/html.md)。图种扩展也沿用同一份页面结构，所有图共用工具栏、编辑器和导出逻辑。

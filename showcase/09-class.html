@@ -456,6 +456,7 @@
     #diagram-root svg .timeline-node,
     #diagram-root svg .actor,
     #diagram-root svg .swimlane-label,
+    #diagram-root svg [data-source-line],
     #diagram-root svg .task,
     #diagram-root svg .journey-section,
     #diagram-root svg .sectionTitle,
@@ -1438,6 +1439,16 @@ classDiagram
         paint(svg, '.swimlane-title', {fill: v.actorBkg, stroke: v.nodeBorder});
         paint(svg, '.swimlane-label text, .swimlane-label tspan', {fill: v.actorTextColor, 'font-weight': 600});
         paint(svg, '.node polygon', {fill: v.secondaryColor});
+        // 泳道布局中的标签背景可能没有尺寸，按文字边界遮住穿字的连线。
+        for (const rect of svg.querySelectorAll('.edgeLabel rect.background')) {
+          const text = rect.parentElement.querySelector('text');
+          if (!text) continue;
+          const box = text.getBBox();
+          rect.setAttribute('x', box.x - 3);
+          rect.setAttribute('y', box.y);
+          rect.setAttribute('width', box.width + 6);
+          rect.setAttribute('height', box.height);
+        }
         paint(svg, '.edgeLabel rect.background', {fill: v.edgeLabelBackground, opacity: 1});
         svg.querySelectorAll('.node rect.label-container').forEach(r => r.setAttribute('rx', '6'));
       }
@@ -1449,10 +1460,13 @@ classDiagram
         paint(svg, '.grid line, .grid path', {stroke: v.clusterBorder, 'stroke-width': 1});
         paint(svg, '.grid text', {fill: v.signalColor, 'font-size': '13px'});
         paint(svg, '.sectionTitle, .sectionTitle tspan', {fill: v.actorBkg, 'font-weight': 600});
-        paint(svg, 'rect.task:not(.milestone):not([class*="crit"]):not([class*="active"]):not([class*="done"])',
-          {fill: v.cScale2, stroke: v.nodeBorder});
+        paint(svg, 'rect.task', {fill: v.cScale2, stroke: v.nodeBorder});
+        paint(svg, 'rect.task[class*="done"]', {fill: v.tertiaryColor, stroke: v.actorLineColor, 'stroke-dasharray': '5 3'});
+        paint(svg, 'rect.task[class*="active"]', {fill: FLOW_ROLES.warning[0], stroke: FLOW_ROLES.warning[1]});
+        paint(svg, 'rect.task[class*="crit" i]', {stroke: FLOW_ROLES.danger[1], 'stroke-width': 2});
+        paint(svg, 'rect.task[class*="crit"]', {fill: FLOW_ROLES.danger[0]});
         paint(svg, 'text[class*="taskText"]', {fill: v.textColor});
-        paint(svg, 'rect.milestone', {fill: v.actorBkg, stroke: v.actorBkg});
+        paint(svg, 'rect.milestone', {fill: v.actorBkg, stroke: v.actorBkg, 'stroke-dasharray': 'none'});
         // 里程碑是旋转的方块。按实际边长避让，靠近右边缘时把字放在左侧。
         for (const label of svg.querySelectorAll('text.milestoneText')) {
           const mark = svg.getElementById(label.id.replace(/-text$/, ''));
@@ -1466,12 +1480,19 @@ classDiagram
         }
       }
 
+      // 防止 Mermaid 把 Python 特殊方法的双下划线解释为 Markdown 加粗。
+      // 仅在排版时使用零宽连接符，源码、复制和导出的文本仍为原名。
+      function protectMethodNames(code) {
+        return code.replace(/\b(__\w+__)(?=\s*\()/g, '\u2060$1\u2060');
+      }
+
       // ER 实体和 UML 类使用同一套表头与分隔线，保留原生基数、箭头与成员区。
       function polishModel(svg) {
         const v = THEME_VARS;
         paint(svg, '.edgeLabel rect.background', {fill: v.edgeLabelBackground, opacity: 1});
         paint(svg, '.row-rect-odd path:first-child', {fill: v.tertiaryColor});
         for (const node of svg.querySelectorAll('.nodes .node')) {
+          if (/-note\d+$/.test(node.id)) continue;
           const frame = node.querySelector('.outer-path, rect.label-container');
           const title = node.querySelector('.label.name, .label-group') || node.querySelector('g.label');
           if (!frame || !title) continue;
@@ -1492,7 +1513,41 @@ classDiagram
         }
       }
 
-      function polishJourney(svg, code) {
+      // 同一组任务同时用于卡片宽度、评分和编辑器定位，排除元数据里的冒号。
+      function journeyDetails(code) {
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.font = THEME_VARS.fontSize + ' ' + THEME_VARS.fontFamily;
+        const tasks = [];
+        let width = 150;
+        let inDescription = false;
+        const lines = code.split('\n');
+        const header = lines.findIndex(l => /^\s*journey\b/i.test(l));
+        for (let i = header + 1; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (/^accDescr\s*\{/i.test(line)) inDescription = true;
+          if (inDescription) {
+            if (line.includes('}')) inDescription = false;
+            continue;
+          }
+          if (/^(%%|title\s|acc(?:Title|Descr)\s*:)/i.test(line)) continue;
+          const section = line.match(/^section\s+(.+)/i);
+          if (!section && !line.includes(':')) continue;
+          const [name, value] = line.split(':', 2);
+          const label = section ? section[1] : name.trim();
+          width = Math.max(width, Math.ceil(ctx.measureText(label).width) + 24);
+          if (section) continue;
+          const score = Number(value);
+          if (!Number.isFinite(score) || score < 1 || score > 5) {
+            const error = new Error('旅程图的体验分应为 1 到 5 之间的数字。');
+            error.sourceLine = i + 1;
+            throw error;
+          }
+          tasks.push({score, line: i});
+        }
+        return {tasks, width};
+      }
+
+      function polishJourney(svg, details) {
         const v = THEME_VARS;
         paint(svg, 'rect.journey-section', {fill: v.actorBkg, stroke: v.actorBkg});
         paint(svg, 'text.journey-section, text.journey-section tspan', {fill: v.actorTextColor, 'font-weight': 600});
@@ -1504,18 +1559,24 @@ classDiagram
         paint(svg, '.task-line', {stroke: v.actorLineColor});
         paint(svg, '.face', {stroke: v.actorBkg, fill: v.secondaryColor});
         // 同一表情可能对应多个分值。严格按有依据的任务顺序补充可导出的数字。
-        const scores = code.split('\n').filter(l => !/^\s*%%/.test(l))
-          .map(l => l.match(/^\s*[^:]+:\s*([1-5])\s*(?::|$)/)?.[1]).filter(Boolean);
         const faces = svg.querySelectorAll('.face');
-        if (scores.length !== faces.length) return;
+        const {tasks} = details;
+        if (tasks.length !== faces.length) return;
+        for (const selector of ['rect.task', 'text.task', '.face']) {
+          const elements = svg.querySelectorAll(selector);
+          if (elements.length === tasks.length) elements.forEach((el, i) => el.dataset.sourceLine = tasks[i].line);
+        }
         faces.forEach((face, i) => {
           const label = document.createElementNS(svg.namespaceURI, 'text');
           label.setAttribute('x', Number(face.getAttribute('cx')) + 23);
           label.setAttribute('y', Number(face.getAttribute('cy')) + 5);
           label.style.fill = v.actorBkg;
-          label.textContent = scores[i] + '/5';
+          label.textContent = tasks[i].score + '/5';
+          label.dataset.sourceLine = tasks[i].line;
           face.parentElement.appendChild(label);
         });
+        const box = svg.getBBox();
+        svg.setAttribute('viewBox', [box.x - 20, box.y - 20, box.width + 40, box.height + 40].join(' '));
       }
 
       // 图种元数据、外观能力和 SVG 适配放在一起，兼容旧语法名称。
@@ -1759,6 +1820,9 @@ classDiagram
         }
         const closing = pairs.get(e.key);
         if (closing) {
+          // ER 关系端点的 o{ 和 |{ 不开启字段块。
+          if (e.key === '{' && /(?:--|\.\.)[o|]$/.test(val.slice(0, start)) &&
+              detectDiagramMeta(val).syntax === 'erDiagram') return;
           e.preventDefault();
           if (start !== end) {
             codeArea.setRangeText(e.key + val.slice(start, end) + closing, start, end, 'select');
@@ -1863,6 +1927,7 @@ classDiagram
       }
 
       function sourceLineFor(node, code) {
+        if (node.dataset.sourceLine !== undefined) return Number(node.dataset.sourceLine);
         const lines = code.split('\n').map(line => line.trim());
         const key = text => text.replace(/\s+/g, '');
         const label = key(node.textContent);
@@ -1880,14 +1945,14 @@ classDiagram
           return lines.findIndex(l => !l.startsWith('%%') && l.split(/\s+/).includes(name));
         }
         if (node.matches('.swimlane')) {
-          return lines.findIndex(l => /^subgraph\s/.test(l) && l.split(/\s+/)[1] === id);
+          return lines.findIndex(l => l.match(/^subgraph\s+([^\s[]+)/)?.[1] === id);
         }
-        if (node.matches('rect.task, text.task, text[class*="taskText"], .journey-section, .sectionTitle')) {
+        if (node.matches('rect.task, text[class*="taskText"], .journey-section, .sectionTitle')) {
           const section = node.matches('.journey-section, .sectionTitle');
           const selector = section ? 'text.journey-section, text.sectionTitle' : 'rect.task';
           const items = [...root.querySelectorAll(selector)];
           let item = node;
-          if (node.matches('rect.journey-section, text.task')) item = node.parentElement.querySelector(selector);
+          if (node.matches('rect.journey-section')) item = node.parentElement.querySelector(selector);
           if (node.matches('text[class*="taskText"]')) item = node.ownerSVGElement.getElementById(node.id.replace(/-text$/, ''));
           const rows = lines.map((line, i) => ({line, i})).filter(({line}) =>
             section ? /^section\s/.test(line) : !/^(%%|title\s|section\s|axisFormat\s|dateFormat\s|todayMarker\s|tickInterval\s)/.test(line) && line.includes(':'));
@@ -1970,7 +2035,7 @@ classDiagram
       }
 
       function locateNodeInSource(targetEl, openIfClosed) {
-        const node = targetEl.closest('.node, .rough-node, .actor, .messageText, .noteText, .timeline-node, .mindmap-node, .cluster, .statediagram-cluster, rect.task, text.task, text[class*="taskText"], .journey-section, .sectionTitle');
+        const node = targetEl.closest('[data-source-line], .node, .rough-node, .actor, .messageText, .noteText, .timeline-node, .mindmap-node, .cluster, .statediagram-cluster, rect.task, text.task, text[class*="taskText"], .journey-section, .sectionTitle');
         const panel = panels[currentIndex];
         const code = codeArea.value;
         if (!node || panel.renderedCode !== code || root.classList.contains('switching')) return false;
@@ -2158,6 +2223,7 @@ classDiagram
       }
 
       async function editorDiagnostic(err, code, isFlow) {
+        if (err.sourceLine) return {line: err.sourceLine, status: '第 ' + err.sourceLine + ' 行有误', message: err.message};
         // 仅在流程图报错时复查原文，避免把渲染器追加的 classDef 暴露给用户。
         if (isFlow && window.mermaid && code.trim()) {
           try {
@@ -2202,6 +2268,7 @@ classDiagram
         try {
           if (!window.mermaid) throw new Error('无法加载 Mermaid，请检查网络后刷新页面。');
           if (!code.trim()) throw new Error('请输入 Mermaid 源码。');
+          const journey = kind === 'journey' ? journeyDetails(code) : null;
           mermaid.initialize({
             startOnLoad: false,
             suppressErrorRendering: true,
@@ -2227,17 +2294,15 @@ classDiagram
             },
             state: { minNodeWidth: 82, padding: 12, nodeSpacing: 64, rankSpacing: 60 },
             mindmap: { colorBy: 'depth', padding: 12 },
-            // 横向泳道允许交接双方在同一列，纵向泳道按交接顺序逐行展开。
-            swimlane: { ignoreCrossLaneEdges: /^\s*swimlane-beta\s+LR\b/m.test(code) },
             gantt: { useWidth: 1080, fontSize: 15, sectionFontSize: 15, barHeight: 30, barGap: 10, leftPadding: 112, rightPadding: 88 },
-            journey: { textPlacement: 'svg', taskFontSize: 15, taskFontFamily: THEME_VARS.fontFamily,
+            journey: { textPlacement: 'svg', width: journey?.width ?? 150, taskFontSize: 15, taskFontFamily: THEME_VARS.fontFamily,
               diagramMarginX: 32, leftMargin: 132 }
           });
-          const source = isFlow ? code + '\n' + roleStyles : code;
+          const source = isFlow ? code + '\n' + roleStyles : kind === 'classDiagram' ? protectMethodNames(code) : code;
           const { svg } = await mermaid.render('mmd-svg-' + seq, source);
           if (seq !== renderSeq) return;
           setPreview('');
-          root.innerHTML = svg;
+          root.innerHTML = kind === 'classDiagram' ? svg.replace(/\u2060(__\w+__)\u2060/g, '$1') : svg;
           p.renderedCode = code;
 
           errorLineNum = null;
@@ -2249,7 +2314,7 @@ classDiagram
 
           const svgEl = root.querySelector('svg');
           if (svgEl) {
-            finish?.(svgEl, code);
+            finish?.(svgEl, journey);
             const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
             if (vb && vb.width > 0 && vb.height > 0) {
               baseW = vb.width;
