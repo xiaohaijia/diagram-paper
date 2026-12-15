@@ -38,11 +38,11 @@ usecase-beta
 
 ## 订票的必需与可选能力
 
-每次订票都要查余票，仅有优惠券时才可抵扣。若还需说明支付失败如何恢复，另画流程图。
+每次订票都要查余票，仅有优惠券时才可抵扣。用纵向布局为两条虚线的关系标签留出空间。若还需说明支付失败如何恢复，另画流程图。
 
 ```mermaid
 usecase-beta
-    direction LR
+    direction TB
     actor Visitor("观众")
     systemBoundary "剧院售票"
         Book("订票")

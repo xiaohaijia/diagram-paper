@@ -4,7 +4,7 @@
 
 ![企业采购审批示例，按需求与预算、授权审批、采购执行分组，展示退回调整与终止采购两条分支](docs/images/diagram-paper.png)
 
-上图来自[流程图示例](showcase/01-flowchart.html)的第 4 张。下载仓库后，用浏览器打开 [tests/index.html](tests/index.html) 即可预览 12 个场景。第 07 至 12 项涵盖第二批图种与多图混排。预览缩略图已内嵌，交互页面需要联网加载 Mermaid，无需启动服务。
+上图来自[流程图示例](showcase/01-flowchart.html)的第 4 张。下载仓库后，用浏览器打开 [tests/index.html](tests/index.html) 即可预览 18 个场景。第 13 至 18 项覆盖第三批五种图和多图混排。预览缩略图已内嵌，交互页面需要联网加载 Mermaid，无需启动服务。
 
 ## 在 Codex 中安装
 
@@ -68,6 +68,8 @@ mkdir -p "$HOME/.agents/skills" &&
 
 真实排期需要起点、工期和日历口径。用户旅程图按任务记录 1 至 5 分的体验，只有定性意见时需先确认评分规则。一个需求含多个独立问题时，可以像[木工体验课](tests/12-workshop.html)一样分成筹备排期、现场交接和报名状态三张图。
 
+比如[周五截稿进度](tests/13-editorial.html)只保留稿件当前状态，[影城会员购票](tests/15-tickets.html)区分必需和可选能力，[网站部署](tests/17-website.html)把连接同一应用的三座数据库排成一列。[社区图书馆](tests/18-library.html)则分别展示角色能力、服务部署和开放准备。
+
 ## 在浏览器中使用
 
 - **浏览**　拖动画布，滚轮缩放，按 `0` 适配窗口。多图时用左右方向键切换，按 `F` 进入沉浸模式，按 `Esc` 退出。
@@ -86,7 +88,7 @@ mkdir -p "$HOME/.agents/skills" &&
 | [assets/](assets/) | 存放唯一运行母版 [template.html](assets/template.html)。 |
 | [references/](references/) | 选型、图种、视觉、HTML 输出和验收规范。新增图种在 [diagrams/](references/diagrams/) 下扩展。 |
 | [showcase/](showcase/) | 按图种组织的 15 个示例页面，覆盖 46 张图，与各图种的 `examples.md` 对应。 |
-| [tests/](tests/) | 12 个场景、15 张图、[源码与数据库样本](tests/inputs/)和[边界与回归用例](tests/edge-cases.md)。 |
+| [tests/](tests/) | 18 个场景、23 张图、[源码与数据库样本](tests/inputs/)和[边界与回归用例](tests/edge-cases.md)。 |
 | [docs/](docs/) | 维护指南和 README 页面截图。 |
 
 日常生成的文件可以放进本地 `output/`。开发时从[扩展指南](docs/extending.md)开始，发布前核对[版本规则与变更记录](CHANGELOG.md)。
