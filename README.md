@@ -46,7 +46,7 @@ mkdir -p "$HOME/.agents/skills" &&
 
 > $diagram-paper 根据我给的预约规则，在同一份 HTML 中先画前台如何受理，再画一笔预约从创建到结束的状态变化。两个面板里的取消条件要一致。
 
-## 十种图怎么选
+## 十五种图怎么选
 
 | 读者的问题 | 图种与语法 | 交互示例（下载后打开） |
 | --- | --- | --- |
@@ -60,6 +60,11 @@ mkdir -p "$HOME/.agents/skills" &&
 | 一条记录能关联多少条其他记录？ | 实体关系图 `erDiagram` | [部门、借阅、选课](showcase/08-er.html) |
 | 谁实现了接口，谁持有它的引用？ | 类图 `classDiagram` | [媒体、订单、消息投递](showcase/09-class.html) |
 | 用户在哪个环节体验最差？ | 用户旅程图 `journey` | [咖啡自取、取书、维修](showcase/10-journey.html) |
+| 现在还有哪些工作卡住了？ | 看板 `kanban` | [书房、刊物、布展](showcase/11-kanban.html) |
+| 哪些因素可能导致同一个问题？ | 鱼骨图 `ishikawa-beta` | [取书慢、面包塌陷、包裹晚到](showcase/12-ishikawa.html) |
+| 每类角色可以在系统里做什么？ | 用例图 `usecase-beta` | [自助借阅、活动报名、剧院订票](showcase/13-usecase.html) |
+| 模块怎样排列，哪些区域共享？ | 块图 `block` | [自习室、借阅平台、编辑工作台](showcase/14-block.html) |
+| 服务分属哪些环境，怎样连接？ | 架构图 `architecture-beta` | [馆藏服务、站点、影像归档](showcase/15-architecture.html) |
 
 真实排期需要起点、工期和日历口径。用户旅程图按任务记录 1 至 5 分的体验，只有定性意见时需先确认评分规则。一个需求含多个独立问题时，可以像[木工体验课](tests/12-workshop.html)一样分成筹备排期、现场交接和报名状态三张图。
 
@@ -70,7 +75,7 @@ mkdir -p "$HOME/.agents/skills" &&
 - **编辑**　打开「源码」修改 Mermaid，预览随之更新。**刷新后会恢复初始内容**，关闭前请复制修改后的代码。
 - **复用**　复制当前图的 Markdown、全部图的 Markdown 或当前图的纯代码。复制内容会移除母版专用的样式声明，外部编辑器按自己的主题渲染。需要保留页面外观时，可导出当前图的 SVG 或 3 倍 PNG。
 
-母版使用 Mermaid 12.4.1。复制泳道图前请确认目标编辑器支持 `swimlane-beta`。旅程图分值会保留在源码中，其他编辑器可能只显示表情。
+母版使用 Mermaid 12.4.1。复制到外部编辑器前请确认其支持表中的语法，尤其是带 `-beta` 后缀的四种图。旅程图分值会保留在源码中，其他编辑器可能只显示表情。
 
 ## 仓库与维护
 
@@ -80,7 +85,7 @@ mkdir -p "$HOME/.agents/skills" &&
 | [agents/](agents/) | Codex 中的显示名称、简介和默认提示词。 |
 | [assets/](assets/) | 存放唯一运行母版 [template.html](assets/template.html)。 |
 | [references/](references/) | 选型、图种、视觉、HTML 输出和验收规范。新增图种在 [diagrams/](references/diagrams/) 下扩展。 |
-| [showcase/](showcase/) | 按图种组织的 10 个示例页面，覆盖 31 张图，与各图种的 `examples.md` 对应。 |
+| [showcase/](showcase/) | 按图种组织的 15 个示例页面，覆盖 46 张图，与各图种的 `examples.md` 对应。 |
 | [tests/](tests/) | 12 个场景、15 张图、[源码与数据库样本](tests/inputs/)和[边界与回归用例](tests/edge-cases.md)。 |
 | [docs/](docs/) | 维护指南和 README 页面截图。 |
 

@@ -428,7 +428,8 @@
     }
 
     #diagram-root svg :is(.rough-node, .node, .messageText, .noteText, .timeline-node, .actor,
-      .swimlane-label, [data-source-line], .task, .journey-section, .sectionTitle,
+      .ishikawa-head-group, .ishikawa-label-group, .ishikawa-sub-group, .architecture-service,
+      .architecture-groups .node-bkg + g, .sections .cluster, .swimlane-label, [data-source-line], .task, .journey-section, .sectionTitle,
       text[class*="taskText"], .mindmap-node) { cursor: pointer; }
 
     /* 底部居中悬浮胶囊 Dock */
@@ -1460,6 +1461,50 @@ stateDiagram-v2
         svg.setAttribute('viewBox', [box.x - 20, box.y - 20, box.width + 40, box.height + 40].join(' '));
       }
 
+      function polishKanban(svg) {
+        const v = THEME_VARS;
+        paint(svg, '.sections .cluster > rect', {fill: v.clusterBkg, stroke: v.clusterBorder});
+        paint(svg, '.cluster-label text, .cluster-label tspan', {fill: v.actorBkg, 'font-weight': 600});
+        for (const label of svg.querySelectorAll('.sections .cluster-label')) {
+          label.setAttribute('transform', label.getAttribute('transform') + ' translate(0,-3)');
+        }
+        paint(svg, '.items .label-container', {fill: v.primaryColor, stroke: v.nodeBorder});
+        paint(svg, '.items text, .items tspan', {fill: v.textColor});
+      }
+
+      function polishIshikawa(svg) {
+        const v = THEME_VARS;
+        paint(svg, '.ishikawa-head, .ishikawa-arrow', {fill: v.actorBkg, stroke: v.actorBorder});
+        paint(svg, '.ishikawa-head-label, .ishikawa-head-label tspan', {fill: v.actorTextColor});
+        paint(svg, '.ishikawa-spine, .ishikawa-branch, .ishikawa-sub-branch', {stroke: v.lineColor});
+        paint(svg, '.ishikawa-label-box', {fill: v.secondaryColor, stroke: v.nodeBorder});
+        paint(svg, '.ishikawa-label, .ishikawa-label tspan', {fill: v.textColor});
+      }
+
+      function polishUsecase(svg) {
+        const v = THEME_VARS;
+        paint(svg, '.boundary-body', {fill: v.clusterBkg, stroke: v.nodeBorder});
+        paint(svg, '.usecase-actor-stick', {stroke: v.actorBkg});
+        paint(svg, '.usecase-ellipse .label-container', {fill: v.primaryColor, stroke: v.nodeBorder});
+        paint(svg, '.system-boundary-title tspan, .usecase-actor-label tspan', {fill: v.actorBkg, 'font-weight': 600});
+      }
+
+      function polishBlock(svg) {
+        const v = THEME_VARS;
+        paint(svg, '.block .node > .label-container', {fill: v.primaryColor, stroke: v.nodeBorder});
+        paint(svg, '.block .node tspan', {fill: v.actorBkg});
+      }
+
+      function polishArchitecture(svg) {
+        const v = THEME_VARS;
+        // 分组框位于服务上方，保持透明。只给内置图标的底板换色。
+        paint(svg, '.architecture-groups .node-bkg', {fill: 'none', stroke: v.nodeBorder});
+        paint(svg, '.architecture-edges .edge', {stroke: v.lineColor});
+        paint(svg, '.architecture-edges .arrow', {fill: v.lineColor});
+        paint(svg, 'svg[viewBox="0 0 80 80"] > g > rect[width="80"][height="80"]', {fill: v.actorBkg});
+        paint(svg, '.architecture-groups tspan, .architecture-services tspan', {fill: v.textColor});
+      }
+
       // 图种元数据、外观能力和 SVG 适配放在一起，兼容旧语法名称。
       const diagrams = new Map([
         ['flowchart', '流程图', polishFlow, true],
@@ -1471,8 +1516,14 @@ stateDiagram-v2
         ['gantt', '甘特图', polishGantt, false],
         ['erDiagram', '实体关系图', polishModel, false],
         ['classDiagram', '类图', polishModel, false],
-        ['journey', '用户旅程图', polishJourney, false]
+        ['journey', '用户旅程图', polishJourney, false],
+        ['kanban', '看板', polishKanban, false],
+        ['ishikawa-beta', '鱼骨图', polishIshikawa, false],
+        ['usecase-beta', '用例图', polishUsecase, false],
+        ['block', '块图', polishBlock, false],
+        ['architecture-beta', '架构图', polishArchitecture, false]
       ].map(([syntax, label, finish, sketch]) => [syntax.toLowerCase(), {syntax, label, finish, sketch}]));
+      diagrams.set('block-beta', {...diagrams.get('block'), syntax: 'block-beta'});
       diagrams.set('graph', {...diagrams.get('flowchart'), syntax: 'graph'});
       diagrams.set('statediagram', {...diagrams.get('statediagram-v2'), syntax: 'stateDiagram'});
 
@@ -1576,8 +1627,8 @@ stateDiagram-v2
       const tokenRules = {
         str: /\|[^|\n]+\||"[^"\n]*"/,
         hex: /#[0-9a-fA-F]{3,6}\b/,
-        arr: /&lt;--&gt;|&lt;==&gt;|-\.-&gt;|&lt;-\.-|--&gt;&gt;|-&gt;&gt;|--&gt;|==&gt;|-&gt;|---|===|\.-/,
-        kw: /\b(?:flowchart|graph|sequenceDiagram|mindmap|timeline|swimlane-beta|gantt|dateFormat|axisFormat|tickInterval|excludes|after|milestone|todayMarker|erDiagram|PK|FK|UK|classDiagram|journey|stateDiagram-v2|stateDiagram|state|as|subgraph|end|direction|classDef|class|style|linkStyle|participant|actor|autonumber|Note|over|left of|right of|loop|alt|else|opt|par|and|rect|title|section|root)\b/,
+        arr: /&lt;--&gt;|&lt;==&gt;|-\.-&gt;|&lt;-\.-|--&gt;&gt;|-&gt;&gt;|--&gt;|==&gt;|-&gt;|---|===|\.\.&gt;|--|\.-/,
+        kw: /\b(?:flowchart|graph|sequenceDiagram|mindmap|timeline|swimlane-beta|gantt|dateFormat|axisFormat|tickInterval|excludes|after|milestone|todayMarker|erDiagram|PK|FK|UK|classDiagram|journey|kanban|ishikawa-beta|usecase-beta|systemBoundary|include|extend|block(?:-beta)?|columns|space|architecture-beta|group|service|junction|in|stateDiagram-v2|stateDiagram|state|as|subgraph|end|direction|classDef|class|style|linkStyle|participant|actor|autonumber|Note|over|left of|right of|loop|alt|else|opt|par|and|rect|title|section|root)\b/,
         dir: /\b(?:LR|RL|TD|TB|BT)\b/
       };
       const tokens = new RegExp(Object.entries(tokenRules)
@@ -1777,6 +1828,24 @@ stateDiagram-v2
         const key = text => text.replace(/\s+/g, '');
         const label = key(node.textContent);
         const id = node.id.replace(/^mmd-svg-\d+-/, '');
+        if (node.matches('.architecture-service, .architecture-groups .node-bkg + g')) {
+          const item = node.matches('.architecture-service') ? node : node.previousElementSibling;
+          const name = item.id.replace(/^mmd-svg-\d+-/, '');
+          return lines.findIndex(line => {
+            const decl = line.match(/^(service|group)\s+([\w-]+)/);
+            return decl && decl[1] + '-' + decl[2] === name;
+          });
+        }
+        if (node.matches('.sections .cluster, .items .node')) {
+          return lines.findIndex(line => line.match(/^([\w-]+)\s*\[/)?.[1] === id);
+        }
+        if (node.matches('.block .node')) {
+          return lines.findIndex(line => !line.startsWith('%%') &&
+            [...line.replace(/"[^"]*"/g, '').matchAll(/(?:^|\s)([\w-]+)\s*[\[({]/g)].some(m => m[1] === id));
+        }
+        if (node.matches('.usecase-actor, .usecase-element')) {
+          return lines.findIndex(line => line.match(/^(?:actor\s+)?([\w-]+)\s*[(\[]/)?.[1] === node.dataset.usecaseId);
+        }
         const match = id.match(/^(flowchart|state)-([\w-]+)-\d+$/);
         const model = id.match(/^(entity|classId)-(.+)-\d+$/);
         if (model) {
@@ -1840,6 +1909,8 @@ stateDiagram-v2
           return hits[peers.indexOf(node)] ?? -1;
         }
 
+        const fishLabels = '.ishikawa-head-group, .ishikawa-label-group, .ishikawa-sub-group';
+        if (node.matches(fishLabels)) return byLabel(fishLabels, line => [line]);
         if (node.matches('.messageText, .noteText')) {
           const note = node.matches('.noteText');
           return byLabel(note ? '.noteText' : '.messageText', line => {
@@ -1880,7 +1951,7 @@ stateDiagram-v2
       }
 
       function locateNodeInSource(targetEl, openIfClosed) {
-        const node = targetEl.closest('[data-source-line], .node, .rough-node, .actor, .messageText, .noteText, .timeline-node, .mindmap-node, .cluster, .statediagram-cluster, rect.task, text.task, text[class*="taskText"], .journey-section, .sectionTitle');
+        const node = targetEl.closest('.ishikawa-head-group, .ishikawa-label-group, .ishikawa-sub-group, .architecture-service, .architecture-groups .node-bkg + g, [data-source-line], .node, .rough-node, .actor, .messageText, .noteText, .timeline-node, .mindmap-node, .cluster, .statediagram-cluster, rect.task, text.task, text[class*="taskText"], .journey-section, .sectionTitle');
         const panel = panels[currentIndex];
         const code = codeArea.value;
         if (!node || panel.renderedCode !== code || root.classList.contains('switching')) return false;
