@@ -4,18 +4,18 @@
 
 ![企业采购审批示例，按需求与预算、授权审批、采购执行分组，展示退回调整与终止采购两条分支](docs/images/diagram-paper.png)
 
-上图来自[流程图示例](showcase/01-flowchart.html)的第 4 张。下载仓库后，用浏览器打开 [tests/index.html](tests/index.html) 即可预览 18 个场景。第 13 至 18 项覆盖第三批五种图和多图混排。预览缩略图已内嵌，交互页面需要联网加载 Mermaid，无需启动服务。
+上图来自[流程图示例](showcase/01-flowchart.html)的第 4 张。下载仓库后，用浏览器打开 [tests/index.html](tests/index.html) 即可预览 18 个场景。预览缩略图已内嵌，交互页面需要联网加载 Mermaid，无需启动服务。
 
 ## 在 Codex 中安装
 
-仓库根目录就是技能目录。下载解压后，将包含 [SKILL.md](SKILL.md) 的文件夹命名为 `diagram-paper`，放到以下任一[官方支持的安装位置](https://developers.openai.com/codex/skills/)。
+安装包解压后，将 `diagram-paper` 文件夹放到以下任一[官方支持的安装位置](https://developers.openai.com/codex/skills/)。
 
 | 使用范围 | 安装后的入口文件 |
 | --- | --- |
 | 当前用户的所有项目 | `~/.agents/skills/diagram-paper/SKILL.md` |
 | 仅目标仓库 | `<目标仓库>/.agents/skills/diagram-paper/SKILL.md` |
 
-如果只想安装绘图所需的文件，可在 macOS 或 Linux 上从仓库根目录执行以下命令。首次安装到个人目录时，已有同名目录会阻止复制。
+从源码安装时，仓库根目录就是技能目录。在 macOS 或 Linux 上可用以下命令只复制运行文件。已有同名目录时会停止，避免覆盖。
 
 ```sh
 target="$HOME/.agents/skills/diagram-paper"
@@ -66,9 +66,7 @@ mkdir -p "$HOME/.agents/skills" &&
 | 模块怎样排列，哪些区域共享？ | 块图 `block` | [自习室、借阅平台、编辑工作台](showcase/14-block.html) |
 | 服务分属哪些环境，怎样连接？ | 架构图 `architecture-beta` | [馆藏服务、站点、影像归档](showcase/15-architecture.html) |
 
-真实排期需要起点、工期和日历口径。用户旅程图按任务记录 1 至 5 分的体验，只有定性意见时需先确认评分规则。一个需求含多个独立问题时，可以像[木工体验课](tests/12-workshop.html)一样分成筹备排期、现场交接和报名状态三张图。
-
-比如[周五截稿进度](tests/13-editorial.html)只保留稿件当前状态，[影城会员购票](tests/15-tickets.html)区分必需和可选能力，[网站部署](tests/17-website.html)把连接同一应用的三座数据库排成一列。[社区图书馆](tests/18-library.html)则分别展示角色能力、服务部署和开放准备。
+同一主题有多个问题时可以分面板展示。例如[社区图书馆](tests/18-library.html)用用例图说明角色能力，用架构图展示部署关系，用看板盘点开放准备。
 
 ## 在浏览器中使用
 
@@ -91,4 +89,4 @@ mkdir -p "$HOME/.agents/skills" &&
 | [tests/](tests/) | 18 个场景、23 张图、[源码与数据库样本](tests/inputs/)和[边界与回归用例](tests/edge-cases.md)。 |
 | [docs/](docs/) | 维护指南和 README 页面截图。 |
 
-日常生成的文件可以放进本地 `output/`。开发时从[扩展指南](docs/extending.md)开始，发布前核对[版本规则与变更记录](CHANGELOG.md)。
+日常生成的文件可以放进本地 `output/`。扩展图种参考[维护指南](docs/extending.md)，打包和发布参考[版本记录](CHANGELOG.md)。

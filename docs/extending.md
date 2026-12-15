@@ -1,6 +1,6 @@
 # 扩展 Diagram Paper
 
-仓库根目录就是 Diagram Paper 的技能目录，入口为 [SKILL.md](../SKILL.md)。新增图种时，在 [references/diagrams/](../references/diagrams/) 下扩展同一个技能。开发说明放在 `docs/`，展示页放在 `showcase/`，验收样本放在 `tests/`。
+在 [references/diagrams/](../references/diagrams/) 下扩展同一个技能。仓库目录用途见 [README](../README.md)。
 
 ## 先判断是否需要新图种
 
@@ -29,11 +29,8 @@
 1. 在 `diagrams` 中登记 `[syntax, label, finish, sketch]`。依次填写原生语法名、中文显示名、SVG 处理函数和手绘支持标记。无需处理 SVG 时使用 `null`，手绘通过实测后再设为 `true`。
 2. 检查 `detectDiagramMeta` 能否识别语法首词、注释和别名。仅在引擎确实接受别名时增加映射。能渲染但只显示通用标签“图表”时，先核对登记项。
 3. 复用 `THEME_VARS`。若需调整生成的 SVG，在专属 `polish…(svg)` 中限定选择范围，复查文字和边界。旅程图在渲染前计算卡片宽度，第二个参数传入同一份任务与评分数据。流程图专用的 `polishFlow` 还控制角色样式、方向与布局，其他图种不要复用这个回调。
-4. 检查 `render` 的布局配置、`syncToolbarState` 的可用操作，以及 `highlightMermaidLine` 和 `locateNodeInSource` 对新语法的表现。复制结果经 `portable` 处理后，应能在相同版本的原生 Mermaid 中直接渲染。
-
-日常出图遵循[两处可写区域](../references/output/html.md)。图种扩展也沿用同一份页面结构，所有图共用工具栏、编辑器和导出逻辑。
-
-检查专用布局是否被默认布局覆盖，例如泳道图应保留独立泳道。复制测试要区分图种语义，例如类图中的 `class` 定义必须保留。将复制结果放入未加载母版的同版本 Mermaid 中重绘，检查关键关系是否仍在。
+4. 核对 `render` 的专用布局、`syncToolbarState` 的可用操作、`highlightMermaidLine` 的高亮与 `locateNodeInSource` 的定位。确认泳道等专用布局未被默认布局覆盖。
+5. 用同版本原生 Mermaid 重绘 `portable` 处理后的复制结果，核对关键关系。例如流程图的配色角色需要移除，类图的 `class` 定义必须保留。
 
 ## 用两组样本验收
 
@@ -41,7 +38,7 @@
 
 **场景页验证选型。** 在 [tests/](../tests/) 加入一条不直接点名图种的真实问题，写明期望保留的关系与容易画错的地方。需要源码时将最小样本放在 [tests/inputs/](../tests/inputs/)。用 Skill 生成验收页，在[验收入口](../tests/index.html)补充输入、预期、链接和预览。另用一条近似需求验证 Agent 仍能选回已有图种。
 
-母版有变化时，从新母版同步所有展示页和场景页，保留各自的标题与面板内容。除这两处外，各页应与母版相同。画面变化时更新相关缩略图与 README 截图。
+母版有变化时，从新母版同步所有展示页和场景页，保留各自的标题与面板内容。除[两处可写区域](../references/output/html.md)外，各页应与母版相同。画面变化时更新相关缩略图与 README 截图。
 
 按[验收规范](../references/quality/review.md)逐图检查，按[版本规则](../CHANGELOG.md)记录变更。
 

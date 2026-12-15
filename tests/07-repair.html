@@ -82,7 +82,6 @@
     body.immersive .topbar {
       opacity: 0;
       transform: translateY(-18px);
-      pointer-events: none !important;
     }
     body.immersive .topbar * { pointer-events: none !important; }
 
@@ -122,12 +121,15 @@
       cursor: pointer;
     }
 
-    .sheet-trigger, .dock-btn {
+    .sheet-trigger, .dock-btn, .seg-item {
       height: 32px;
+      font-family: var(--font-sans);
+    }
+
+    .sheet-trigger, .dock-btn {
       display: inline-flex;
       align-items: center;
       color: var(--ink);
-      font-family: var(--font-sans);
     }
 
     .sheet-trigger {
@@ -148,10 +150,7 @@
       padding: 0 10px 0 14px;
     }
 
-    .sheet-switcher.single .sheet-badge,
-    .sheet-switcher.single .sheet-chevron,
-    .sheet-switcher.single .sheet-sep,
-    .sheet-switcher.single .sheet-arrow { display: none; }
+    .sheet-switcher.single :is(.sheet-badge, .sheet-chevron, .sheet-sep, .sheet-arrow) { display: none; }
 
     .sheet-badge {
       font-family: var(--font-mono);
@@ -364,9 +363,7 @@
     }
 
     .seg-item {
-      height: 32px;
       color: var(--ink-secondary);
-      font-family: var(--font-sans);
       font-size: 12.5px;
       font-weight: 450;
       letter-spacing: 0.02em;
@@ -376,7 +373,7 @@
 
     .look-switch[hidden], .toolbar-left[hidden], .dock-btn[hidden] { display: none; }
     .seg-item:hover { color: var(--ink); }
-    .seg-item:active { transform: scale(0.96); }
+    .seg-item:active, .dock-btn:active, .ghost-btn:active { transform: scale(0.96); }
 
     .seg-item.active {
       background: var(--pine);
@@ -470,16 +467,14 @@
     }
 
     .dock-btn:hover { background: var(--pine-soft); }
-    .dock-btn:active { transform: scale(0.96); }
     .dock-btn.icon-only { width: 32px; padding: 0; color: var(--ink-secondary); }
-    .dock-btn.icon-only:hover { color: var(--ink); }
+    .dock-btn.icon-only:hover, .dock-btn.subtle:hover { color: var(--ink); }
     .dock-btn.active { background: var(--pine-soft); color: var(--pine); font-weight: 550; }
 
     .dock-btn.subtle {
       color: var(--ink-secondary);
       padding: 0 12px;
     }
-    .dock-btn.subtle:hover { color: var(--ink); }
 
     .dock-btn.primary {
       background: var(--pine);
@@ -757,15 +752,14 @@
       transition: color 0.15s ease, background-color 0.15s ease;
     }
 
+    .gutter-line:is(.is-err, .is-flash) { font-weight: 600; }
     .gutter-line.is-err {
       color: #c23b3b;
-      font-weight: 600;
       background: rgba(214, 72, 72, 0.12);
     }
 
     .gutter-line.is-flash {
       color: var(--pine);
-      font-weight: 600;
       background: rgba(30, 58, 43, 0.12);
     }
 
@@ -796,7 +790,6 @@
       width: 100%;
       height: 100%;
       padding: 14px 16px;
-      margin: 0;
       border: none;
       font-family: var(--font-mono);
       font-size: 12.5px;
@@ -886,7 +879,6 @@
       border-radius: 999px;
       transition: all 0.16s ease;
     }
-    .ghost-btn:active { transform: scale(0.96); }
 
     /* 轻量 Toast（随抽屉状态光学居中） */
     .toast {
@@ -1212,7 +1204,7 @@ swimlane-beta TB
           const ink = role === 'anchor' ? THEME_VARS.actorBkg : FLOW_ROLES[role][2];
           const tint = role === 'anchor' ? THEME_VARS.cScale2 : FLOW_ROLES[role][0];
           hatch.style.setProperty('stroke', tint, 'important');
-          node.querySelectorAll('text, tspan').forEach(label => label.style.setProperty('fill', ink, 'important'));
+          paint(node, 'text, tspan', {fill: ink});
         }
       }
 
@@ -1221,6 +1213,25 @@ swimlane-beta TB
         for (const item of parent.querySelectorAll(selector)) {
           for (const [key, value] of Object.entries(rules)) item.style.setProperty(key, value, 'important');
         }
+      }
+
+      function fitArtwork(svg, pad) {
+        const {x, y, width, height} = svg.getBBox();
+        svg.setAttribute('viewBox', [x - pad, y - pad, width + pad * 2, height + pad * 2].join(' '));
+      }
+
+      // 泳道连线和架构图出线可能穿过标签，背景随文字尺寸和导出图一起调整。
+      function fitLabelBackgrounds(svg, selector, fill, padY) {
+        for (const rect of svg.querySelectorAll(selector)) {
+          const text = rect.parentElement.querySelector('text');
+          if (!text) continue;
+          const {x, y, width, height} = text.getBBox();
+          rect.setAttribute('x', x - 3);
+          rect.setAttribute('y', y - padY);
+          rect.setAttribute('width', width + 6);
+          rect.setAttribute('height', height + padY * 2);
+        }
+        paint(svg, selector, {fill, opacity: 1});
       }
 
       function polishSequence(svg) {
@@ -1284,12 +1295,10 @@ swimlane-beta TB
         paint(svg, 'marker path', {fill: v.lineColor});
         const axis = svg.querySelector('.lineWrapper line:not([stroke-dasharray])');
         if (axis) {
-          const periods = Array.from(svg.querySelectorAll('.taskWrapper'));
-          const last = periods.at(-1);
+          const last = [...svg.querySelectorAll('.taskWrapper')].at(-1);
           if (last) axis.setAttribute('x2', last.transform.baseVal.getItem(0).matrix.e + last.getBBox().width + 50);
           axis.style.setProperty('stroke-width', 2.5, 'important');
-          const bounds = svg.getBBox();
-          svg.setAttribute('viewBox', `${bounds.x-24} ${bounds.y-24} ${bounds.width+48} ${bounds.height+48}`);
+          fitArtwork(svg, 24);
         }
       }
 
@@ -1299,17 +1308,7 @@ swimlane-beta TB
         paint(svg, '.swimlane-title', {fill: v.actorBkg, stroke: v.nodeBorder});
         paint(svg, '.swimlane-label text, .swimlane-label tspan', {fill: v.actorTextColor, 'font-weight': 600});
         paint(svg, '.node polygon', {fill: v.secondaryColor});
-        // 泳道布局中的标签背景可能没有尺寸，按文字边界遮住穿字的连线。
-        for (const rect of svg.querySelectorAll('.edgeLabel rect.background')) {
-          const text = rect.parentElement.querySelector('text');
-          if (!text) continue;
-          const box = text.getBBox();
-          rect.setAttribute('x', box.x - 3);
-          rect.setAttribute('y', box.y);
-          rect.setAttribute('width', box.width + 6);
-          rect.setAttribute('height', box.height);
-        }
-        paint(svg, '.edgeLabel rect.background', {fill: v.edgeLabelBackground, opacity: 1});
+        fitLabelBackgrounds(svg, '.edgeLabel rect.background', v.edgeLabelBackground, 0);
         svg.querySelectorAll('.node rect.label-container').forEach(r => r.setAttribute('rx', '6'));
       }
 
@@ -1436,11 +1435,6 @@ swimlane-beta TB
           face.parentElement.appendChild(label);
         });
         fitArtwork(svg, 20);
-      }
-
-      function fitArtwork(svg, pad) {
-        const {x, y, width, height} = svg.getBBox();
-        svg.setAttribute('viewBox', [x - pad, y - pad, width + pad * 2, height + pad * 2].join(' '));
       }
 
       const compactBoard = window.matchMedia('(max-width: 640px)');
@@ -1570,18 +1564,7 @@ swimlane-beta TB
         paint(svg, '.architecture-edges .arrow', {fill: v.lineColor});
         paint(svg, 'svg[viewBox="0 0 80 80"] > g > rect[width="80"][height="80"]', {fill: v.actorBkg});
         paint(svg, '.architecture-groups tspan, .architecture-services tspan', {fill: v.textColor});
-        // 图标下方也可能是出线口，标签留白须随 SVG 一起导出。
-        for (const text of svg.querySelectorAll('.architecture-service text')) {
-          const rect = text.parentElement.querySelector('rect.background');
-          if (!rect) continue;
-          const box = text.getBBox();
-          rect.setAttribute('x', box.x - 3);
-          rect.setAttribute('y', box.y - 1);
-          rect.setAttribute('width', box.width + 6);
-          rect.setAttribute('height', box.height + 2);
-          rect.style.fill = v.background;
-          rect.style.opacity = 1;
-        }
+        fitLabelBackgrounds(svg, '.architecture-service rect.background', v.background, 1);
       }
 
       // 图种元数据、外观能力和 SVG 适配放在一起，兼容旧语法名称。
@@ -1612,8 +1595,8 @@ swimlane-beta TB
         return diagrams.get(name.toLowerCase()) || {label: '图表', syntax: name || 'mermaid'};
       }
 
-      function portable(code) {
-        if (detectDiagramMeta(code).finish !== polishFlow) return code.trim();
+      function portable({code, meta}) {
+        if (meta.finish !== polishFlow) return code.trim();
         return code.split('\n').filter(line => {
           const role = line.match(/^\s*class\s+[\w,-]+\s+(\w+)\s*;?\s*$/);
           return !role || !Object.hasOwn(FLOW_ROLES, role[1]);
@@ -1661,7 +1644,7 @@ swimlane-beta TB
         byId('dock-wrap').remove();
         return;
       }
-      if (document.title.startsWith('{{')) document.title = panels[0].title + ' · Mermaid';
+      if (document.title.startsWith('{{')) document.title = document.title.replace(/^\{\{.*?\}\}/, () => panels[0].title);
 
       let currentIndex = 0;
       let currentLook = 'classic';
@@ -1822,7 +1805,8 @@ swimlane-beta TB
       const flowDirection = /(^[ \t]*(?:flowchart|graph)\s+)(LR|RL|TD|TB|BT)\b/m;
       const horizontal = dir => dir === 'LR' || dir === 'RL';
       function syncToolbarState() {
-        const match = panels[currentIndex].meta.finish === polishFlow && codeArea.value.match(flowDirection);
+        const {meta, code} = panels[currentIndex];
+        const match = meta.finish === polishFlow && code.match(flowDirection);
         btnLayout.closest('.toolbar-left').hidden = !match;
         btnLayout.disabled = !match || !window.mermaid;
         if (match) byId('dir-label').textContent = `当前 ${match[2]} · ${horizontal(match[2]) ? '翻竖' : '翻横'}`;
@@ -1906,10 +1890,10 @@ swimlane-beta TB
         const lines = code.split('\n').map(line => line.trim());
         const key = text => text.replace(/\s+/g, '');
         const label = key(node.textContent);
-        const id = node.id.replace(/^mmd-svg-\d+-/, '');
+        const sourceId = el => el.id.replace(/^mmd-svg-\d+-/, '');
+        const id = sourceId(node);
         if (node.matches('.architecture-service, .architecture-groups .node-bkg + g')) {
-          const item = node.matches('.architecture-service') ? node : node.previousElementSibling;
-          const name = item.id.replace(/^mmd-svg-\d+-/, '');
+          const name = node.matches('.architecture-service') ? id : sourceId(node.previousElementSibling);
           return lines.findIndex(line => {
             const decl = line.match(/^(service|group)\s+([\w-]+)/);
             return decl && decl[1] + '-' + decl[2] === name;
@@ -1919,7 +1903,7 @@ swimlane-beta TB
           return lines.findIndex(line => line.match(/^([\w-]+)\s*\[/)?.[1] === id);
         }
         if (node.matches('.block .node')) {
-          if (node.querySelector('.composite')) return lines.findIndex(line => line.split(/[:\s]/)[1] === id && line.startsWith('block:'));
+          if (node.querySelector('.composite')) return lines.findIndex(line => line.match(/^block:([\w-]+)/)?.[1] === id);
           return lines.findIndex(line => !line.startsWith('%%') &&
             [...line.replace(/"[^"]*"/g, '').matchAll(/(?:^|\s)([\w-]+)\s*[\[({]/g)].some(m => m[1] === id));
         }
@@ -1955,7 +1939,7 @@ swimlane-beta TB
             section ? /^section\s/.test(line) : !/^(%%|title\s|section\s|axisFormat\s|dateFormat\s|todayMarker\s|tickInterval\s)/.test(line) && line.includes(':'));
           // 甘特图按区段布局，任务的显示顺序可能与源码不同。
           if (!section && item?.id) {
-            const taskId = item.id.replace(/^mmd-svg-\d+-/, '');
+            const taskId = sourceId(item);
             const row = rows.find(({line}) => line.match(/^[^:]+:\s*(?:(?:active|done|crit|milestone|vert)\s*,\s*)*([\w-]+)\s*,/)?.[1] === taskId);
             if (row) return row.i;
           }
@@ -2036,7 +2020,7 @@ swimlane-beta TB
       function locateNodeInSource(targetEl, openIfClosed) {
         const node = targetEl.closest('.ishikawa-head-group, .ishikawa-label-group, .ishikawa-sub-group, .architecture-service, .architecture-groups .node-bkg + g, [data-source-line], .node, .rough-node, .actor, .messageText, .noteText, .timeline-node, .mindmap-node, .cluster, .statediagram-cluster, rect.task, text.task, text[class*="taskText"], .journey-section, .sectionTitle');
         const panel = panels[currentIndex];
-        const code = codeArea.value;
+        const code = panel.code;
         if (!node || panel.renderedCode !== code || root.classList.contains('switching')) return false;
         const matchedLine = sourceLineFor(node, code);
         if (matchedLine < 0) return false;
@@ -2046,7 +2030,7 @@ swimlane-beta TB
           if (isImmersive) toggleImmersive(false);
           toggleDrawer(true);
           setTimeout(() => {
-            if (panels[currentIndex] === panel && codeArea.value === code && drawer.classList.contains('open')) {
+            if (panels[currentIndex] === panel && panel.code === code && drawer.classList.contains('open')) {
               jumpToSourceLine(matchedLine);
             }
           }, 320);
@@ -2062,23 +2046,19 @@ swimlane-beta TB
       });
 
       /* 抽屉左边缘拖拽调宽 */
-      let resizing = false;
       drawerResizer.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        resizing = true;
         document.body.classList.add('resizing-drawer');
         drawerResizer.setPointerCapture(e.pointerId);
       });
 
       drawerResizer.addEventListener('pointermove', (e) => {
-        if (!resizing) return;
+        if (!drawerResizer.hasPointerCapture(e.pointerId)) return;
         const nextW = Math.max(340, Math.min(window.innerWidth - e.clientX - 14, 720));
         document.documentElement.style.setProperty('--drawer-w', `${Math.round(nextW)}px`);
       });
 
       drawerResizer.addEventListener('lostpointercapture', () => {
-        if (!resizing) return;
-        resizing = false;
         document.body.classList.remove('resizing-drawer');
         fitToViewport();
       });
@@ -2307,8 +2287,8 @@ swimlane-beta TB
           const svgEl = root.querySelector('svg');
           if (svgEl) {
             finish?.(svgEl, journey);
-            const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
-            if (vb && vb.width > 0 && vb.height > 0) {
+            const vb = svgEl.viewBox.baseVal;
+            if (vb.width > 0 && vb.height > 0) {
               baseW = vb.width;
               baseH = vb.height;
             } else {
@@ -2493,15 +2473,15 @@ swimlane-beta TB
         return true;
       }
 
-      function markdown(code) {
-        return '```mermaid\n' + portable(code) + '\n```';
+      function markdown(panel) {
+        return '```mermaid\n' + portable(panel) + '\n```';
       }
 
       const copyIcon = copyMdIcon.innerHTML;
       let copyResetTimer;
 
       byId('btn-copy-md').addEventListener('click', async () => {
-        if (!await copyText(markdown(codeArea.value), '已复制当前面板 Markdown 代码块')) return;
+        if (!await copyText(markdown(panels[currentIndex]), '已复制当前面板 Markdown 代码块')) return;
         copyMdIcon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
         copyMdLabel.textContent = '已复制';
         clearTimeout(copyResetTimer);
@@ -2513,13 +2493,13 @@ swimlane-beta TB
 
       btnCopyAll.addEventListener('click', () => {
         const bundle = panels.map((p, idx) =>
-          `## ${pad2(idx + 1)}. ${p.title}\n\n${markdown(p.code)}`
+          `## ${pad2(idx + 1)}. ${p.title}\n\n${markdown(p)}`
         ).join('\n\n');
         copyText(bundle, `已打包复制全部 ${panels.length} 张面板为 Markdown 文档`);
       });
 
       byId('btn-copy-raw').addEventListener('click', () => {
-        copyText(portable(codeArea.value), '已复制纯 Mermaid 源码');
+        copyText(portable(panels[currentIndex]), '已复制纯 Mermaid 源码');
       });
 
       function download(url, filename) {

@@ -1,5 +1,10 @@
 # 版本记录
 
+## v1.2.2 · 2026-12-15
+
+- 合并重复的标签背景、画布边界和控件样式，复制代码直接使用当前面板的图种信息。
+- 精简选型与修订说明，明确纯源码交付规则和安装包范围。保留全部图种、独立 HTML 页面和原有面板格式。
+
 ## v1.2.1 · 2026-12-15
 
 - 看板列头与卡片分开，窄屏多列按原顺序折行。鱼骨图收紧单层短枝空白。用例图修正中文标签偏移。块图区分通栏、嵌套区和普通单元。架构图为服务名称留出背景。
@@ -60,6 +65,19 @@ Diagram Paper 首个正式版本。
 | 移除已有能力，或更改面板格式等需要迁移的约定 | `2.0.0` |
 
 同一版本包含多项变化时按影响最大的变化定级，递增高位后低位归零。只改仓库说明或展示截图时可随下次版本一起发布。
+
+## 安装包
+
+在仓库根目录从已核对的提交打包，版本号与 `SKILL.md` 保持一致。只收录技能入口、代理配置、母版和规范。示例页面、验收数据和维护文档留在仓库。
+
+```sh
+version=$(git show HEAD:SKILL.md | awk -F'"' '/^  version:/ {print $2}')
+mkdir -p dist
+git archive --format=zip --prefix=diagram-paper/ \
+  -o "dist/diagram-paper-v$version.zip" HEAD SKILL.md agents assets references
+```
+
+解压到空目录，检查 `diagram-paper/SKILL.md` 和内部链接。直接打开 `diagram-paper/assets/template.html`，确认能加载示例、复制源码和导出图片。
 
 ## 发布检查
 
