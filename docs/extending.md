@@ -27,8 +27,8 @@
 先用[母版](../assets/template.html)锁定的 Mermaid 版本验证原生语法。若需要升级引擎，单独验证已有图种，避免把引擎变化与新图种的问题混在一起。
 
 1. 在 `diagrams` 中登记 `[syntax, label, finish, sketch]`。依次填写原生语法名、中文显示名、SVG 处理函数和手绘支持标记。无需处理 SVG 时使用 `null`，手绘通过实测后再设为 `true`。
-2. 检查 `detectDiagramMeta` 能否识别语法首词、注释和别名。仅在引擎确实接受别名时增加映射。能渲染但只显示通用标签“图表”时，先核对登记项。
-3. 复用 `THEME_VARS`。若需调整生成的 SVG，在专属 `polish…(svg)` 中限定选择范围，复查文字和边界。旅程图在渲染前计算卡片宽度，第二个参数传入同一份任务与评分数据。流程图专用的 `polishFlow` 还控制角色样式、方向与布局，其他图种不要复用这个回调。
+2. 检查 `detectDiagramMeta` 能否识别带前置配置或注释的图种声明。仅登记引擎接受的别名。源码高亮从 `diagrams` 读取语法名和别名，图内关键字由 `tokenRules` 维护。
+3. 复用 `THEME_VARS`，在专属回调中调整 SVG。回调第二个参数默认为当前源码。旅程图和 XY 图复用渲染前解析的 `details`，按原行号定位。`polishFlow` 同时控制角色样式、方向与布局，仅供流程图使用。
 4. 核对 `render` 的专用布局、`syncToolbarState` 的可用操作、`highlightMermaidLine` 的高亮与 `locateNodeInSource` 的定位。确认泳道等专用布局未被默认布局覆盖。
 5. 用同版本原生 Mermaid 重绘 `portable` 处理后的复制结果，核对关键关系。例如流程图的配色角色需要移除，类图的 `class` 定义必须保留。
 

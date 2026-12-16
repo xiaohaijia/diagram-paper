@@ -1133,6 +1133,7 @@ timeline
       const byId = id => document.getElementById(id);
 
       /* 唯一主视觉色板：清浅森雾白（全图表通用） */
+      const seriesColors = ['#285540', '#ae632d', '#426e8b', '#925975', '#577843', '#6f6194'];
       const THEME_VARS = {
         background: '#f7f9f7',
         fontFamily: '"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, sans-serif',
@@ -1167,6 +1168,17 @@ timeline
         cScale2: '#d8e8dd', cScaleLabel2: '#1a2c22',
         cScale3: '#eff5f1', cScaleLabel3: '#1a2c22',
         cScale4: '#cbdfd2', cScaleLabel4: '#1a2c22',
+        xyChart: {plotColorPalette: seriesColors.join(',')},
+        pie7: '#397477', pie8: '#9d4f48', pie9: '#3e5885',
+        pie10: '#826530', pie11: '#794e78', pie12: '#526c67',
+        quadrant1Fill: '#e9f1f6', quadrant2Fill: '#e1efe5',
+        quadrant3Fill: '#f2f5f3', quadrant4Fill: '#faf1e3',
+        quadrantPointFill: '#285540', quadrantPointTextFill: '#1a2c22',
+        ...Object.fromEntries(seriesColors.flatMap((color, i) => [
+          ['pie' + (i + 1), color], ['git' + i, color], ['gitBranchLabel' + i, '#ffffff']
+        ])),
+        pieOpacity: '1', pieStrokeColor: '#ffffff', pieStrokeWidth: '2px', pieOuterStrokeWidth: '0px',
+        pieSectionTextColor: '#ffffff', pieLegendTextColor: '#1a2c22',
         journeyActors: ['#285540', '#ba8640', '#547f92', '#976773', '#89a674', '#786b95']
       };
 
@@ -1368,23 +1380,49 @@ timeline
         }
       }
 
-      // 同一组任务同时用于卡片宽度、评分和编辑器定位，排除元数据里的冒号。
+      function bindLine(el, index) {
+        if (el && index >= 0) el.dataset.sourceLine = index;
+      }
+
+      function chartError(index, message) {
+        const error = new Error(message);
+        error.sourceLine = index + 1;
+        throw error;
+      }
+
+      function frontmatterEnd(lines) {
+        const start = lines.findIndex(line => line.trim());
+        return lines[start]?.trim() === '---' ? lines.findIndex((line, i) => i > start && line.trim() === '---') : -1;
+      }
+
+      function diagramHeader(lines) {
+        const end = frontmatterEnd(lines);
+        return lines.findIndex((line, i) => i > end && line.trim() && !line.trimStart().startsWith('%%'));
+      }
+
+      // 校验和定位都要保留原行号。跳过图种声明、注释、标题和无障碍说明。
+      function chartLines(code) {
+        const lines = code.split('\n');
+        const header = diagramHeader(lines);
+        let inDescription = false;
+        return lines.map((raw, i) => {
+          const line = raw.trim();
+          if (i <= header) return '';
+          if (inDescription || /^accDescr\s*\{/i.test(line)) {
+            inDescription = !line.includes('}');
+            return '';
+          }
+          return /^(%%|title\s|acc(?:Title|Descr)\s*:)/i.test(line) ? '' : line;
+        });
+      }
+
+      // 同一组任务同时用于卡片宽度、评分和编辑器定位。
       function journeyDetails(code) {
         const ctx = document.createElement('canvas').getContext('2d');
         ctx.font = THEME_VARS.fontSize + ' ' + THEME_VARS.fontFamily;
         const tasks = [];
         let width = 150;
-        let inDescription = false;
-        const lines = code.split('\n');
-        const header = lines.findIndex(l => /^\s*journey\b/i.test(l));
-        for (let i = header + 1; i < lines.length; i++) {
-          const line = lines[i].trim();
-          if (/^accDescr\s*\{/i.test(line)) inDescription = true;
-          if (inDescription) {
-            if (line.includes('}')) inDescription = false;
-            continue;
-          }
-          if (/^(%%|title\s|acc(?:Title|Descr)\s*:)/i.test(line)) continue;
+        for (const [i, line] of chartLines(code).entries()) {
           const section = line.match(/^section\s+(.+)/i);
           if (!section && !line.includes(':')) continue;
           const [name, value] = line.split(':', 2);
@@ -1393,16 +1431,14 @@ timeline
           if (section) continue;
           const score = Number(value);
           if (!Number.isFinite(score) || score < 1 || score > 5) {
-            const error = new Error('旅程图的体验分应为 1 到 5 之间的数字。');
-            error.sourceLine = i + 1;
-            throw error;
+            chartError(i, '旅程图的体验分应为 1 到 5 之间的数字。');
           }
           tasks.push({score, line: i});
         }
         return {tasks, width};
       }
 
-      function polishJourney(svg, details) {
+      function polishJourney(svg, {tasks}) {
         const v = THEME_VARS;
         paint(svg, 'rect.journey-section', {fill: v.actorBkg, stroke: v.actorBkg});
         paint(svg, 'text.journey-section, text.journey-section tspan', {fill: v.actorTextColor, 'font-weight': 600});
@@ -1415,11 +1451,10 @@ timeline
         paint(svg, '.face', {stroke: v.actorBkg, fill: v.secondaryColor});
         // 同一表情可能对应多个分值。严格按有依据的任务顺序补充可导出的数字。
         const faces = svg.querySelectorAll('.face');
-        const {tasks} = details;
         if (tasks.length !== faces.length) return;
         for (const selector of ['rect.task', 'text.task', '.face']) {
           const elements = svg.querySelectorAll(selector);
-          if (elements.length === tasks.length) elements.forEach((el, i) => el.dataset.sourceLine = tasks[i].line);
+          if (elements.length === tasks.length) elements.forEach((el, i) => bindLine(el, tasks[i].line));
         }
         faces.forEach((face, i) => {
           const label = document.createElementNS(svg.namespaceURI, 'text');
@@ -1427,7 +1462,7 @@ timeline
           label.setAttribute('y', Number(face.getAttribute('cy')) + 5);
           label.style.fill = v.actorBkg;
           label.textContent = tasks[i].score + '/5';
-          label.dataset.sourceLine = tasks[i].line;
+          bindLine(label, tasks[i].line);
           face.parentElement.appendChild(label);
         });
         fitArtwork(svg, 20);
@@ -1563,6 +1598,269 @@ timeline
         fitLabelBackgrounds(svg, '.architecture-service rect.background', v.background, 1);
       }
 
+      function checkSeries(values, count, min, max, i) {
+        if (count && values.length !== count) chartError(i, '需要 ' + count + ' 个数值，当前有 ' + values.length + ' 个。请逐项核对顺序和缺测值。');
+        if (values.some(v => v < min || v > max)) chartError(i, '数值超出指定量程，请核对数据或调整上下限。');
+      }
+
+      // Mermaid 会静默截掉多出的数据，且自动量程可能省略零。仅在预览时补足柱形图量程。
+      function xyDetails(code) {
+        const lines = chartLines(code);
+        const x = lines.findIndex(line => /^x-axis\b/i.test(line));
+        const y = lines.findIndex(line => /^y-axis\b/i.test(line));
+        const range = lines[y]?.match(/(-?[\d.]+)\s*-->\s*(-?[\d.]+)\s*$/);
+        const min = range ? Number(range[1]) : -Infinity;
+        const max = range ? Number(range[2]) : Infinity;
+        if (min >= max) chartError(y, '数值轴上限应大于下限。');
+        const categories = lines[x]?.match(/\[(.*)\]/)?.[1];
+        const count = categories?.replace(/"[^"]*"/g, 'x').split(',').length;
+        const series = [];
+        let low = 0, high = 0, hasBars = false, autoRange = !range;
+        for (const [i, line] of lines.entries()) {
+          const type = line.match(/^(bar|line)\b/i)?.[1];
+          if (!type) continue;
+          series.push(i);
+          if (type.toLowerCase() === 'bar') hasBars = true;
+          const data = line.slice(type.length).match(/^\s*(?:"[^"]*"\s*)?\[([-,.\d\s]+)\]/);
+          if (!data) {
+            autoRange = false;
+            continue;
+          }
+          const fields = data[1].split(',');
+          if (fields.some(value => !value.trim())) chartError(i, '序列中存在空值，请核对缺测项。');
+          const values = fields.map(Number);
+          checkSeries(values, count, min, max, i);
+          if (!autoRange) continue;
+          for (const v of values) {
+            low = Math.min(low, v);
+            high = Math.max(high, v);
+          }
+        }
+        if (hasBars && (min > 0 || max < 0)) chartError(y, '柱状图的数值轴需要包含零刻度。');
+        if (hasBars && autoRange) {
+          const source = code.split('\n');
+          const limits = ' ' + low + ' --> ' + (high === low ? 1 : high);
+          if (y >= 0) source[y] += limits;
+          else source.splice(series[0], 0, '    y-axis' + limits);
+          code = source.join('\n');
+        }
+        return {source: code, x, y, series};
+      }
+
+      // 从源码声明定位，避免把饼图或象限图的绘制顺序当成输入顺序。
+      function bindChartLines(svg, code) {
+        const lines = chartLines(code);
+        const match = (selector, predicate) => {
+          for (const el of svg.querySelectorAll(selector)) {
+            const label = el.textContent.trim();
+            bindLine(el, lines.findIndex(line => predicate(line, label)));
+          }
+        };
+        return {lines, match};
+      }
+
+      function polishPie(svg, code) {
+        const entries = new Map();
+        chartLines(code).forEach((line, i) => {
+          const item = line.match(/^"([^"]+)"\s*:\s*([\d.]+)/);
+          if (!item) return;
+          if (entries.has(item[1])) chartError(i, '饼图分类重复，Mermaid 会忽略后面的同名项。请核对分类或合计数量。');
+          entries.set(item[1], {line: i, value: Number(item[2])});
+        });
+        const total = [...entries.values()].reduce((sum, entry) => sum + entry.value, 0);
+        if (entries.size && !total) chartError(entries.values().next().value.line, '饼图合计为零，无法计算占比。');
+        const slices = svg.querySelectorAll('.pieCircle');
+        const values = svg.querySelectorAll('.slice');
+        let slice = 0;
+        svg.querySelectorAll('.legend').forEach(key => {
+          const text = key.querySelector('text');
+          const label = text.textContent;
+          const entry = entries.get(label) ?? entries.get(label.replace(/ \[[\d.]+\]$/, ''));
+          if (!entry) return;
+          bindLine(key, entry.line);
+          // Mermaid 12.4.1 只为占比至少 1% 的分类生成扇区，零值只出现在图例中。
+          if (entry.value === 0) return;
+          const percent = entry.value / total * 100;
+          if (percent < 1) chartError(entry.line, '该项不足 1%，当前 Mermaid 会漏画扇区。建议用柱状图展示原值。');
+          bindLine(slices[slice], entry.line);
+          bindLine(values[slice], entry.line);
+          if (percent < 5) {
+            text.textContent += ' · ' + Number(percent.toFixed(1)) + '%';
+            values[slice]?.remove();
+          }
+          slice++;
+        });
+        paint(svg, '.legend text', {'font-size': '16px'});
+        fitArtwork(svg, 16);
+      }
+
+      function polishXY(svg, {x, y, series}) {
+        const plots = svg.querySelectorAll('.plot > g');
+        const horizontal = !!svg.querySelector('.top-axis');
+        const categoryAxis = svg.querySelector(horizontal ? '.left-axis' : '.bottom-axis');
+        const valueAxis = svg.querySelector(horizontal ? '.top-axis' : '.left-axis');
+        const labels = svg.querySelectorAll('.legend text');
+        const markers = svg.querySelectorAll('.markers > *');
+        bindLine(categoryAxis, x);
+        bindLine(valueAxis, y);
+        series.forEach((index, i) => {
+          bindLine(plots[i], index);
+          if (labels.length === plots.length) {
+            bindLine(labels[i], index);
+            bindLine(markers[i], index);
+          }
+        });
+        // 同一类别的多组柱原本完全重叠，在原柱宽内并排显示。
+        const groups = svg.querySelectorAll('.plot > g[class^="bar-plot-"]');
+        if (groups.length > 1) groups.forEach((group, j) => {
+          const pos = horizontal ? 'y' : 'x', size = horizontal ? 'height' : 'width';
+          for (const bar of group.querySelectorAll('rect')) {
+            const step = bar[size].baseVal.value / groups.length;
+            bar.setAttribute(pos, bar[pos].baseVal.value + step * (j + 0.04));
+            bar.setAttribute(size, step * 0.92);
+          }
+        });
+        // 原生柱形从绘图区边缘起算。用实际零刻度重设基线，保留每根柱的数据端点。
+        const zero = [...valueAxis.querySelectorAll('.label text')].find(t => /^0(?:\.0+)?$/.test(t.textContent.trim()));
+        const bars = svg.querySelectorAll('.plot rect');
+        if (zero && bars.length) {
+          const matrix = zero.transform.baseVal.getItem(0).matrix;
+          const baseline = horizontal ? matrix.e : matrix.f;
+          for (const bar of bars) {
+            const end = horizontal ? bar.x.baseVal.value + bar.width.baseVal.value : bar.y.baseVal.value;
+            bar.setAttribute(horizontal ? 'x' : 'y', Math.min(baseline, end));
+            bar.setAttribute(horizontal ? 'width' : 'height', Math.abs(end - baseline));
+          }
+          const axis = categoryAxis.querySelector('.axisl-line path, .axis-line path');
+          if (axis) {
+            const bounds = axis.getBBox();
+            const offset = baseline - (horizontal ? bounds.x : bounds.y);
+            const shift = horizontal ? 'translate(' + offset + ',0)' : 'translate(0,' + offset + ')';
+            if (Math.abs(offset) < 16) {
+              axis.setAttribute('transform', shift);
+              categoryAxis.querySelector('.ticks')?.setAttribute('transform', shift);
+            } else {
+              const line = axis.cloneNode(false);
+              line.setAttribute('transform', shift);
+              line.setAttribute('stroke', THEME_VARS.nodeBorder);
+              line.setAttribute('stroke-width', '1');
+              svg.querySelector('.plot').before(line);
+            }
+          }
+        }
+        paint(svg, '.plot g path, .markers path', {'stroke-width': '3px', 'stroke-linejoin': 'round'});
+        paint(svg, '.plot rect', {rx: '3px'});
+        if (svg.querySelector('.plot g path')) paint(svg, '.plot rect, .markers rect', {'fill-opacity': '0.38'});
+        fitArtwork(svg, 16);
+      }
+
+      function polishQuadrant(svg, code) {
+        const {match} = bindChartLines(svg, code);
+        const unquote = value => value.trim().replace(/^"(.*)"$/, '$1');
+        match('.data-point', (line, name) => unquote(line.split(/:\s*\[/)[0]) === name);
+        match('.quadrant', (line, name) => /^quadrant-[1-4]\s/.test(line) && unquote(line.slice(10)) === name);
+        paint(svg, '.quadrant text', {'font-weight': '600', fill: THEME_VARS.actorBkg});
+
+        // 先为点保留空间，再为标题和点名找空位。只平移文字，坐标和分界线保持原样。
+        const points = [...svg.querySelectorAll('.data-point circle')];
+        if (points.length) {
+          const area = svg.querySelector('.quadrants').getBBox();
+          const occupied = points.map(p => p.getBBox());
+          const place = (text, positions) => {
+            const box = text.getBBox();
+            const {width: w, height: h} = box;
+            for (const [x, y] of positions(w, h)) {
+              if (x < area.x || y < area.y || x + w > area.x + area.width || y + h > area.y + area.height) continue;
+              if (occupied.some(b => x < b.x + b.width + 3 && x + w + 3 > b.x && y < b.y + b.height + 3 && y + h + 3 > b.y)) continue;
+              text.setAttribute('transform', 'translate(' + (x - box.x) + ',' + (y - box.y) + ')');
+              occupied.push({x, y, width: w, height: h});
+              return;
+            }
+          };
+          for (const group of svg.querySelectorAll('.quadrant')) {
+            const r = group.querySelector('rect').getBBox();
+            const text = group.querySelector('text');
+            if (text) place(text, w => [r.x + (r.width - w) / 2, r.x + 10, r.x + r.width - w - 10].map(x => [x, r.y + 9]));
+          }
+          for (const dot of points) {
+            const x = dot.cx.baseVal.value, y = dot.cy.baseVal.value, gap = dot.r.baseVal.value + 5;
+            const text = dot.parentNode.querySelector('text');
+            if (text) place(text, (w, h) => [
+              [x - w / 2, y + gap], [x - w / 2, y - gap - h],
+              [x + gap, y - h / 2], [x - w - gap, y - h / 2],
+              [x + gap, y + gap], [x - w - gap, y + gap], [x + gap, y - gap - h], [x - w - gap, y - gap - h]
+            ]);
+          }
+        }
+        fitArtwork(svg, 14);
+      }
+
+      function polishRadar(svg, code) {
+        const {lines, match} = bindChartLines(svg, code);
+        const limit = (key, fallback) => {
+          const line = lines.find(l => l.startsWith(key + ' '));
+          return line ? Number(line.slice(key.length)) : fallback;
+        };
+        const min = limit('min', 0), max = limit('max', Infinity);
+        if (min >= max) chartError(lines.findIndex(l => /^max\s/.test(l)), '雷达图上限应大于下限。');
+        const count = svg.querySelectorAll('.radarAxisLine').length;
+        const ids = new Set(), axes = new Set();
+        let curve = 0;
+        lines.forEach((line, i) => {
+          if (/^axis\s/.test(line)) {
+            for (const field of line.slice(4).replace(/"[^"]*"/g, '').split(',')) {
+              const id = field.trim().split('[')[0].trim();
+              if (axes.has(id)) chartError(i, '雷达图的维度 ID 不能重复。');
+              axes.add(id);
+            }
+          }
+          const series = line.match(/^curve\s+(\w+)[^{]*\{([^}]+)\}/);
+          if (!series) return;
+          if (ids.has(series[1])) chartError(i, '每条雷达曲线需要独立的 ID。');
+          ids.add(series[1]);
+          const values = series[2].split(',').map(Number);
+          if (values.every(Number.isFinite)) checkSeries(values, count, min, max, i);
+          bindLine(svg.querySelector('.radarCurve-' + curve), i);
+          bindLine(svg.querySelector('.radarLegendBox-' + curve), i);
+          curve++;
+        });
+        match('.radarAxisLabel', (line, name) => /^axis\s/.test(line) && line.includes('["' + name + '"]'));
+        match('.radarLegendText', (line, name) => /^curve\s/.test(line) && line.includes('["' + name + '"]'));
+        seriesColors.forEach((color, i) => {
+          paint(svg, '.radarCurve-' + i, {stroke: color, fill: color, 'stroke-width': '3px', 'fill-opacity': '0.14'});
+          paint(svg, '.radarLegendBox-' + i, {fill: color, stroke: color, 'fill-opacity': '1'});
+        });
+        paint(svg, '.radarGraticule', {fill: 'none', stroke: THEME_VARS.clusterBorder});
+        paint(svg, '.radarAxisLabel, .radarLegendText', {fill: THEME_VARS.textColor, 'font-size': '16px'});
+        svg.querySelectorAll('.radarLegendText').forEach((text, i) => {
+          if (i) text.parentNode.setAttribute('transform', text.parentNode.getAttribute('transform') + ' translate(0,' + (i * 7) + ')');
+        });
+        fitArtwork(svg, 20);
+      }
+
+      function polishGit(svg, code) {
+        const {match} = bindChartLines(svg, code);
+        match('.commit-label', (line, name) => /^(commit|merge|cherry-pick)\b/.test(line) &&
+          line.match(/\bid:\s*"([^"]+)"/)?.[1] === name);
+        match('.branchLabel', (line, name) => line.match(/^branch\s+"?([^"\s]+)/)?.[1] === name);
+        match('.tag-label', (line, name) => line.match(/\btag:\s*"([^"]+)"/)?.[1] === name);
+        // 横排图中给斜排的长提交名留出空间。竖排图的分支名位于顶部。
+        const branch = svg.querySelector('line.branch');
+        if (branch && branch.y1.baseVal.value === branch.y2.baseVal.value) {
+          const left = Math.min(0, ...[...svg.querySelectorAll('.commit-labels')].map(group => group.getBBox().x));
+          if (left < -8) {
+            for (const line of svg.querySelectorAll('line.branch')) line.setAttribute('x1', left + 8);
+            for (const el of svg.querySelectorAll('.branchLabelBkg, .branchLabel')) {
+              el.setAttribute('transform', 'translate(' + (left + 8) + ',0) ' + (el.getAttribute('transform') || ''));
+            }
+          }
+        }
+        paint(svg, '.commit-label, .tag-label', {fill: THEME_VARS.textColor});
+        paint(svg, '.commit-label-bkg', {fill: THEME_VARS.secondaryColor, opacity: '1'});
+        paint(svg, '.arrow', {'stroke-width': '5px'});
+        fitArtwork(svg, 16);
+      }
+
       // 图种元数据、外观能力和 SVG 适配放在一起，兼容旧语法名称。
       const diagrams = new Map([
         ['flowchart', '流程图', polishFlow, true],
@@ -1579,15 +1877,21 @@ timeline
         ['ishikawa-beta', '鱼骨图', polishIshikawa, false],
         ['usecase-beta', '用例图', polishUsecase, false],
         ['block', '块图', polishBlock, false],
-        ['architecture-beta', '架构图', polishArchitecture, false]
+        ['architecture-beta', '架构图', polishArchitecture, false],
+        ['pie', '饼图', polishPie, false],
+        ['xychart', 'XY 图', polishXY, false],
+        ['quadrantChart', '象限图', polishQuadrant, false],
+        ['radar-beta', '雷达图', polishRadar, false],
+        ['gitGraph', 'Git 分支图', polishGit, false]
       ].map(([syntax, label, finish, sketch]) => [syntax.toLowerCase(), {syntax, label, finish, sketch}]));
+      diagrams.set('xychart-beta', {...diagrams.get('xychart'), syntax: 'xychart-beta'});
       diagrams.set('block-beta', {...diagrams.get('block'), syntax: 'block-beta'});
       diagrams.set('graph', {...diagrams.get('flowchart'), syntax: 'graph'});
       diagrams.set('statediagram', {...diagrams.get('statediagram-v2'), syntax: 'stateDiagram'});
 
-      function detectDiagramMeta(code) {
-        const plain = code.trim().replace(/^---\s*\n[\s\S]*?\n---\s*\n/, '').replace(/^[ \t]*%%.*$/gm, '');
-        const name = plain.trim().split(/[\s;(]/, 1)[0];
+      function detectDiagramMeta(lines) {
+        const header = lines[diagramHeader(lines)]?.trim() ?? '';
+        const name = header.split(/[\s;(]/, 1)[0].replace(/^gitGraph:$/i, 'gitGraph');
         return diagrams.get(name.toLowerCase()) || {label: '图表', syntax: name || 'mermaid'};
       }
 
@@ -1628,7 +1932,7 @@ timeline
 
       const panels = Array.from(document.querySelectorAll('script.mermaid-panel'), (node, idx) => {
         const code = node.textContent.trim();
-        const meta = detectDiagramMeta(code);
+        const meta = detectDiagramMeta(code.split('\n'));
         const title = node.dataset.title?.trim() || `${meta.label} ${pad2(idx + 1)}`;
         return {title, code, originalCode: code, meta};
       });
@@ -1681,12 +1985,14 @@ timeline
         return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       }
 
-      // 一次匹配，避免再次高亮字符串或已生成的标签。
+      // 语法名和别名直接取自图种注册表，优先匹配带后缀的名称。
+      const diagramNames = Array.from(diagrams.values(), meta => meta.syntax)
+        .sort((a, b) => b.length - a.length).join('|');
       const tokenRules = {
         str: /\|[^|\n]+\||"[^"\n]*"/,
         hex: /#[0-9a-fA-F]{3,6}\b/,
         arr: /&lt;--&gt;|&lt;==&gt;|-\.-&gt;|&lt;-\.-|--&gt;&gt;|-&gt;&gt;|--&gt;|==&gt;|-&gt;|---|===|\.\.&gt;|--|\.-/,
-        kw: /\b(?:flowchart|graph|sequenceDiagram|mindmap|timeline|swimlane-beta|gantt|dateFormat|axisFormat|tickInterval|excludes|after|milestone|todayMarker|erDiagram|PK|FK|UK|classDiagram|journey|kanban|ticket|assigned|priority|ishikawa-beta|usecase-beta|systemBoundary|include|extend|block(?:-beta)?|columns|space|architecture-beta|group|service|junction|align|row|column|in|stateDiagram-v2|stateDiagram|state|as|subgraph|end|direction|classDef|class|style|linkStyle|participant|actor|autonumber|Note|over|left of|right of|loop|alt|else|opt|par|and|rect|title|section|root)\b/,
+        kw: new RegExp('\\b(?:' + diagramNames + '|dateFormat|axisFormat|tickInterval|excludes|after|milestone|todayMarker|PK|FK|UK|ticket|assigned|priority|systemBoundary|include|extend|columns|space|showData|x-axis|y-axis|bar|line|quadrant-[1-4]|axis|curve|graticule|min|max|commit|branch|checkout|merge|cherry-pick|tag|group|service|junction|align|row|column|in|state|as|subgraph|end|direction|classDef|class|style|linkStyle|participant|actor|autonumber|Note|over|left of|right of|loop|alt|else|opt|par|and|rect|title|section|root)\\b'),
         dir: /\b(?:LR|RL|TD|TB|BT)\b/
       };
       const tokens = new RegExp(Object.entries(tokenRules)
@@ -1706,14 +2012,14 @@ timeline
       function syncEditor(switching = false) {
         const panel = panels[currentIndex];
         const text = codeArea.value;
+        const lines = text.split('\n');
         const previousType = panel.meta.syntax;
         if (text !== panel.code) {
           panel.code = text;
-          panel.meta = detectDiagramMeta(text);
+          panel.meta = detectDiagramMeta(lines);
         }
-        const lines = text.split('\n');
 
-        const fmEnd = lines[0].trim() === '---' ? lines.findIndex((line, i) => i > 0 && line.trim() === '---') : -1;
+        const fmEnd = frontmatterEnd(lines);
         const highlighted = lines.map((line, i) => highlightMermaidLine(line, i <= fmEnd)).join('\n');
 
         editorHighlight.innerHTML = highlighted + (text.endsWith('\n') ? '\n ' : '');
@@ -1784,7 +2090,7 @@ timeline
         if (closing) {
           // ER 关系端点的 o{ 和 |{ 不开启字段块。
           if (e.key === '{' && /(?:--|\.\.)[o|]$/.test(val.slice(0, start)) &&
-              detectDiagramMeta(val).syntax === 'erDiagram') return;
+              panels[currentIndex].meta.syntax === 'erDiagram') return;
           e.preventDefault();
           if (start !== end) {
             codeArea.setRangeText(e.key + val.slice(start, end) + closing, start, end, 'select');
@@ -1881,6 +2187,7 @@ timeline
         }, 1500);
       }
 
+      const fishLabels = '.ishikawa-head-group, .ishikawa-label-group, .ishikawa-sub-group';
       function sourceLineFor(node, code) {
         if (node.dataset.sourceLine !== undefined) return Number(node.dataset.sourceLine);
         const lines = code.split('\n').map(line => line.trim());
@@ -1972,7 +2279,6 @@ timeline
           return hits[peers.indexOf(node)] ?? -1;
         }
 
-        const fishLabels = '.ishikawa-head-group, .ishikawa-label-group, .ishikawa-sub-group';
         if (node.matches(fishLabels)) return byLabel(fishLabels, line => [line]);
         if (node.matches('.messageText, .noteText')) {
           const note = node.matches('.noteText');
@@ -2014,7 +2320,7 @@ timeline
       }
 
       function locateNodeInSource(targetEl, openIfClosed) {
-        const node = targetEl.closest('.ishikawa-head-group, .ishikawa-label-group, .ishikawa-sub-group, .architecture-service, .architecture-groups .node-bkg + g, [data-source-line], .node, .rough-node, .actor, .messageText, .noteText, .timeline-node, .mindmap-node, .cluster, .statediagram-cluster, rect.task, text.task, text[class*="taskText"], .journey-section, .sectionTitle');
+        const node = targetEl.closest(fishLabels + ', .architecture-service, .architecture-groups .node-bkg + g, [data-source-line], .node, .rough-node, .actor, .messageText, .noteText, .timeline-node, .mindmap-node, .cluster, .statediagram-cluster, rect.task, text.task, text[class*="taskText"], .journey-section, .sectionTitle');
         const panel = panels[currentIndex];
         const code = panel.code;
         if (!node || panel.renderedCode !== code || root.classList.contains('switching')) return false;
@@ -2207,8 +2513,8 @@ timeline
         const match = message.match(/\bline\s+(\d+)/i);
         if (!match) return {status: '语法异常', message};
 
-        // Mermaid 略过开头的空白和注释；输入不完整时还可能把 EOF 算作下一行。
-        const offset = code.split('\n').findIndex(line => line.trim() && !line.trimStart().startsWith('%%'));
+        // 行号从图种声明起算。输入不完整时，EOF 可能落在最后一行之后。
+        const offset = diagramHeader(code.split('\n'));
         const line = Number(match[1]) + Math.max(0, offset);
         const last = code.trimEnd().split('\n').length;
         if (line > last || err.hash?.token === 'EOF' || err.hash?.token === 1) {
@@ -2235,7 +2541,8 @@ timeline
         try {
           if (!window.mermaid) throw new Error('无法加载 Mermaid，请检查网络后刷新页面。');
           if (!code.trim()) throw new Error('请输入 Mermaid 源码。');
-          const journey = kind === 'journey' ? journeyDetails(code) : null;
+          const details = finish === polishJourney ? journeyDetails(code)
+            : finish === polishXY ? xyDetails(code) : null;
           mermaid.initialize({
             startOnLoad: false,
             suppressErrorRendering: true,
@@ -2244,6 +2551,10 @@ timeline
             layout,
             handDrawnSeed: 23,
             themeVariables: THEME_VARS,
+            pie: {textPosition: 0.65},
+            xyChart: {width: 700, height: 390},
+            quadrantChart: {chartWidth: 580, chartHeight: 420, pointLabelFontSize: 15, pointRadius: 6, pointTextPadding: 11, quadrantTextTopPadding: 10},
+            radar: {curveTension: 0, width: 560, height: 490},
             securityLevel: 'strict',
             htmlLabels: false,
             flowchart: {
@@ -2262,15 +2573,15 @@ timeline
             state: { minNodeWidth: 82, padding: 12, nodeSpacing: 64, rankSpacing: 60 },
             mindmap: { colorBy: 'depth', padding: 12 },
             gantt: { useWidth: 1080, fontSize: 15, sectionFontSize: 15, barHeight: 30, barGap: 10, leftPadding: 112, rightPadding: 88 },
-            journey: { textPlacement: 'svg', width: journey?.width ?? 150, taskFontSize: 15, taskFontFamily: THEME_VARS.fontFamily,
+            journey: { textPlacement: 'svg', width: details?.width ?? 150, taskFontSize: 15, taskFontFamily: THEME_VARS.fontFamily,
               diagramMarginX: 32, leftMargin: 132 }
           });
-          const source = isFlow ? code + '\n' + roleStyles : kind === 'classDiagram' ? protectMethodNames(code) : code;
+          const source = isFlow ? code + '\n' + roleStyles
+            : kind === 'classDiagram' ? protectMethodNames(code) : details?.source ?? code;
           const { svg } = await mermaid.render('mmd-svg-' + seq, source);
           if (seq !== renderSeq) return;
           setPreview('');
           root.innerHTML = kind === 'classDiagram' ? svg.replace(/\u2060(__\w+__)\u2060/g, '$1') : svg;
-          p.renderedCode = code;
 
           if (statusPill.classList.contains('is-error')) {
             statusPill.classList.remove('is-error');
@@ -2282,7 +2593,7 @@ timeline
 
           const svgEl = root.querySelector('svg');
           if (svgEl) {
-            finish?.(svgEl, journey);
+            finish?.(svgEl, details ?? code);
             const vb = svgEl.viewBox.baseVal;
             if (vb.width > 0 && vb.height > 0) {
               baseW = vb.width;
@@ -2297,6 +2608,7 @@ timeline
             svgEl.removeAttribute('height');
           }
 
+          p.renderedCode = code;
           if (restoreView) {
             scale = p.scale;
             panX = p.panX;

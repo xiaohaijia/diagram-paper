@@ -19,6 +19,11 @@
 | 系统面向哪些角色提供什么能力 | 参与者、目标与系统边界 | [用例图 usecase-beta](../diagrams/usecase/guide.md) | [借阅、报名与订票](../diagrams/usecase/examples.md) |
 | 哪些模块并排，哪一层由它们共享 | 相对位置、分区与跨度 | [块图 block](../diagrams/block/guide.md) | [空间、平台与工作台](../diagrams/block/examples.md) |
 | 服务部署在哪里，彼此如何连接 | 运行组件、分组和连接端点 | [架构图 architecture-beta](../diagrams/architecture/guide.md) | [网站与影像归档](../diagrams/architecture/examples.md) |
+| 各项分别占同一总体的多少 | 互斥部分、数值与共同分母 | [饼图 pie](../diagrams/pie/guide.md) | [入场、支出与借阅](../diagrams/pie/examples.md) |
+| 哪类数量更大，指标怎样变化 | 有序类别、数值与共同刻度 | [XY 图 xychart](../diagrams/xychart/guide.md) | [门店、报名与产量](../diagrams/xychart/examples.md) |
+| 按两条标准分别落在哪个区域 | 双轴方向、阈值与分区策略 | [象限图 quadrantChart](../diagrams/quadrant/guide.md) | [分工、投入与保护](../diagrams/quadrant/examples.md) |
+| 各方案在哪些维度占优 | 同一量表、同一组维度与多组评分 | [雷达图 radar-beta](../diagrams/radar/guide.md) | [试讲、营地与课程](../diagrams/radar/examples.md) |
+| 哪次提交从哪里分出，又合到哪里 | 父提交、分支与合并方向 | [Git 分支图 gitGraph](../diagrams/gitgraph/guide.md) | [功能、修复与交付](../diagrams/gitgraph/examples.md) |
 
 ## 近似需求怎么选
 
@@ -26,9 +31,12 @@
 - 分析退款慢的可能原因用鱼骨图，梳理退款政策的章节用思维导图，按条件逐步定位问题用流程图。
 - 客服和财务能做什么看用例图，双方如何交接看泳道图，支付平台何时回调看时序图。
 - 从源码看架构时，逻辑分区用块图，运行服务连接用架构图，接口实现用类图，表间约束用实体关系图。
+- 看支出占比用饼图，各部门支出比大小用 XY 图的柱状图，按月看变化用折线图。柱与线同属 XY 图。
+- 按投入和收益分区用象限图，按多个同向评分比较方案用雷达图。没有量表和数值时不编造评分。
+- 回顾发布节点用时间轴，追踪提交分叉和合并用 Git 分支图，说明发布审批步骤用流程图。
 
 删掉哪种关系会改变答案，就优先保留它。两个视角分别回答独立问题时参考[多图编排](composition.md)。
 
 ## 边界
 
-用户指定表外图种时，说明能力边界和替代方案的损失，征得同意后再替换。例如时间轴能列出版本发布日期，但会丢失 Git 分支图中的分叉与合并关系。缺失的语义决定结论时，暂不生成替代图。
+用户指定表外图种时，说明能力边界和替代方案的损失，征得同意后再替换。例如，用户要求箱线图时，仅用柱状图展示均值会丢失四分位数和离群值。缺失的语义决定结论时，暂不生成替代图。

@@ -4,7 +4,7 @@
 
 ![企业采购审批示例，按需求与预算、授权审批、采购执行分组，展示退回调整与终止采购两条分支](docs/images/diagram-paper.png)
 
-上图来自[流程图示例](showcase/01-flowchart.html)的第 4 张。下载仓库后，用浏览器打开 [tests/index.html](tests/index.html) 即可预览 18 个场景。预览缩略图已内嵌，交互页面需要联网加载 Mermaid，无需启动服务。
+上图来自[流程图示例](showcase/01-flowchart.html)的第 4 张。下载仓库后，用浏览器打开 [tests/index.html](tests/index.html) 即可预览 24 个场景。预览缩略图已内嵌，交互页面需要联网加载 Mermaid，无需启动服务。
 
 ## 在 Codex 中安装
 
@@ -46,7 +46,7 @@ mkdir -p "$HOME/.agents/skills" &&
 
 > $diagram-paper 根据我给的预约规则，在同一份 HTML 中先画前台如何受理，再画一笔预约从创建到结束的状态变化。两个面板里的取消条件要一致。
 
-## 十五种图怎么选
+## 二十种图怎么选
 
 | 读者的问题 | 图种与语法 | 交互示例（下载后打开） |
 | --- | --- | --- |
@@ -65,6 +65,13 @@ mkdir -p "$HOME/.agents/skills" &&
 | 每类角色可以在系统里做什么？ | 用例图 `usecase-beta` | [自助借阅、活动报名、剧院订票](showcase/13-usecase.html) |
 | 模块怎样排列，哪些区域共享？ | 块图 `block` | [自习室、借阅平台、编辑工作台](showcase/14-block.html) |
 | 服务分属哪些环境，怎样连接？ | 架构图 `architecture-beta` | [馆藏服务、站点、影像归档](showcase/15-architecture.html) |
+| 每一项占总数的多少？ | 饼图 `pie` | [入场、经费、借阅](showcase/16-pie.html) |
+| 各类数量和逐期趋势如何？ | XY 图 `xychart` | [柱状、折线、柱线组合](showcase/17-xychart.html) |
+| 按两条标准怎样确定优先级？ | 象限图 `quadrantChart` | [分工、投入、展品保护](showcase/18-quadrant.html) |
+| 相同量表下各方案强在哪里？ | 雷达图 `radar-beta` | [试讲、营地、课程](showcase/19-radar.html) |
+| 代码何处分叉、合回哪个分支？ | Git 分支图 `gitGraph` | [功能、修复、分批交付](showcase/20-gitgraph.html) |
+
+柱状图、折线图和柱线组合均计为 XY 图。可从[场景 19–24](tests/index.html#fourth)检验这五种图的选型与跨图切换。
 
 同一主题有多个问题时可以分面板展示。例如[社区图书馆](tests/18-library.html)用用例图说明角色能力，用架构图展示部署关系，用看板盘点开放准备。
 
@@ -75,7 +82,7 @@ mkdir -p "$HOME/.agents/skills" &&
 - **编辑**　打开「源码」修改 Mermaid，预览随之更新。**刷新后会恢复初始内容**，关闭前请复制修改后的代码。
 - **复用**　复制当前图的 Markdown、全部图的 Markdown 或当前图的纯代码。复制内容会移除母版专用的样式声明，外部编辑器按自己的主题渲染。需要保留页面外观时，可导出当前图的 SVG 或 3 倍 PNG。
 
-母版使用 Mermaid 12.4.1。复制到外部编辑器前请确认其支持表中的语法，尤其是带 `-beta` 后缀的四种图。旅程图分值会保留在源码中，其他编辑器可能只显示表情。
+母版使用 Mermaid 12.4.1。复制到外部编辑器前请确认其支持表中的语法，尤其是带 `-beta` 后缀的五种图。旅程图分值会保留在源码中，其他编辑器可能只显示表情。
 
 ## 仓库与维护
 
@@ -85,8 +92,8 @@ mkdir -p "$HOME/.agents/skills" &&
 | [agents/](agents/) | Codex 中的显示名称、简介和默认提示词。 |
 | [assets/](assets/) | 存放唯一运行母版 [template.html](assets/template.html)。 |
 | [references/](references/) | 选型、图种、视觉、HTML 输出和验收规范。新增图种在 [diagrams/](references/diagrams/) 下扩展。 |
-| [showcase/](showcase/) | 按图种组织的 15 个示例页面，覆盖 46 张图，与各图种的 `examples.md` 对应。 |
-| [tests/](tests/) | 18 个场景、23 张图、[源码与数据库样本](tests/inputs/)和[边界与回归用例](tests/edge-cases.md)。 |
+| [showcase/](showcase/) | 按图种组织的 20 个示例页面，覆盖 61 张图，与各图种的 `examples.md` 对应。 |
+| [tests/](tests/) | 24 个场景、31 张图、[源码与数据库样本](tests/inputs/)和[边界与回归用例](tests/edge-cases.md)。 |
 | [docs/](docs/) | 维护指南和 README 页面截图。 |
 
 日常生成的文件可以放进本地 `output/`。扩展图种参考[维护指南](docs/extending.md)，打包和发布参考[版本记录](CHANGELOG.md)。
